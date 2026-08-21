@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, Post } from "@nestjs/common";
-import { BillingService, CreateInvoiceDto, PaymentDto } from "./billing.service";
+import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { BillingService, CreateInvoiceDto, ListInvoicesQueryDto, PaymentDto } from "./billing.service";
 import { RequirePermissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "@mcos/shared";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
@@ -17,8 +17,8 @@ export class BillingController {
 
   @Get("invoices")
   @RequirePermissions(PERMISSIONS.BILLING_READ)
-  list(@CurrentUser() user: AuthUser) {
-    return this.billing.list(user.organizationId!);
+  list(@CurrentUser() user: AuthUser, @Query() query: ListInvoicesQueryDto) {
+    return this.billing.list(user.organizationId!, query);
   }
 
   @Post("invoices")

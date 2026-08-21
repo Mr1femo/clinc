@@ -83,6 +83,9 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
   const [tab, setTab] = useState<string>("overview");
   const [patient, setPatient] = useState<any>(null);
   const [timeline, setTimeline] = useState<any[]>([]);
+  const [timelineTotal, setTimelineTotal] = useState(0);
+  const [timelinePage, setTimelinePage] = useState(1);
+  const timelinePageSize = 50;
   const [doctors, setDoctors] = useState<any[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -119,14 +122,30 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
     if (searchParams.get("updated")) setNotice(t("patient.updatedSuccess"));
   }, [searchParams, t]);
 
+  async function loadTimeline(page = 1, append = false) {
+    if (!id) return;
+    const res = await api<any>(`/patients/${id}/timeline?page=${page}&pageSize=${timelinePageSize}`).catch(() => null);
+    if (!res) {
+      if (!append) {
+        setTimeline([]);
+        setTimelineTotal(0);
+      }
+      return;
+    }
+    const items = Array.isArray(res) ? res : res.items ?? [];
+    const total = Array.isArray(res) ? items.length : Number(res.total ?? items.length);
+    setTimelineTotal(total);
+    setTimelinePage(page);
+    setTimeline((prev) => dedupeTimelineEvents(append ? [...prev, ...items] : items));
+  }
+
   async function load() {
     if (!id) return;
     setError("");
     setLoading(true);
     try {
       setPatient(await api(`/patients/${id}`));
-      const events = await api<any[]>(`/patients/${id}/timeline`).catch(() => []);
-      setTimeline(dedupeTimelineEvents(events));
+      await loadTimeline(1, false);
     } catch (e: any) {
       setError(e.message || t("common.error"));
     } finally {
@@ -717,15 +736,28 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
       {tab === "timeline" && (
         <Card>
           {timeline.length ? (
-            <ol className="relative border-s border-[var(--line)] ms-3 space-y-4">
-              {timeline.map((ev) => (
-                <li key={ev.id} className="ms-4">
-                  <div className="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full bg-brand-600" />
-                  <div className="text-xs text-[var(--muted)]">{new Date(ev.occurredAt).toLocaleString()}</div>
-                  <div className="text-sm">{locale === "ar" ? ev.titleAr : ev.titleEn}</div>
-                </li>
-              ))}
-            </ol>
+            <>
+              <ol className="relative border-s border-[var(--line)] ms-3 space-y-4">
+                {timeline.map((ev) => (
+                  <li key={ev.id} className="ms-4">
+                    <div className="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full bg-brand-600" />
+                    <div className="text-xs text-[var(--muted)]">{new Date(ev.occurredAt).toLocaleString()}</div>
+                    <div className="text-sm">{locale === "ar" ? ev.titleAr : ev.titleEn}</div>
+                  </li>
+                ))}
+              </ol>
+              {timeline.length < timelineTotal ? (
+                <div className="mt-4 flex justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => loadTimeline(timelinePage + 1, true)}
+                  >
+                    {t("common.loadMore")} ({timeline.length}/{timelineTotal})
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <Empty text={t("patient.noTimeline")} />
           )}

@@ -29,8 +29,8 @@ export class ClinicalOrdersController {
 
   @Get("mine/pending")
   @RequirePermissions(PERMISSIONS.ORDER_READ, PERMISSIONS.ORDER_REVIEW)
-  mine(@CurrentUser() user: AuthUser) {
-    return this.orders.pendingForDoctor(user);
+  mine(@CurrentUser() user: AuthUser, @Query() query: ListClinicalOrdersQueryDto) {
+    return this.orders.pendingForDoctor(user, query);
   }
 
   @Get(":id")

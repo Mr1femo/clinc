@@ -69,7 +69,8 @@
     "reason": "Reason",
     "cancel": "Cancel",
     "noShow": "No-show",
-    "queue": "Queue"
+    "queue": "Queue",
+    "loadMore": "Load more"
   },
   "dash": {
     "todayPatients": "Patients today",
@@ -414,5 +415,54 @@
     "issue": "Issue invoice",
     "pay": "Pay balance",
     "item": "Item"
+  },
+  "reports": {
+    "title": "Management reports",
+    "subtitle": "Aggregate operational metrics for the selected date range in the organization timezone",
+    "range": "Date range",
+    "timezone": "Timezone",
+    "preset": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "this_week": "This week",
+      "this_month": "This month",
+      "last_month": "Last month",
+      "this_year": "This year",
+      "custom": "Custom"
+    },
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "sections": {
+      "overview": "Overview",
+      "patients": "Patients",
+      "appointments": "Appointments",
+      "encounters": "Encounters",
+      "orders": "Clinical orders",
+      "departments": "Departments"
+    },
+    "kpi": {
+      "activePatients": "Active patients",
+      "newPatients": "New patients",
+      "archivedPatients": "Archived",
+      "growth": "Patient growth",
+      "appointments": "Appointments",
+      "encounters": "Encounters",
+      "orders": "Orders",
+      "lab": "Laboratory",
+      "pharmacy": "Pharmacy",
+      "nursing": "Nursing",
+      "radiology": "Radiology",
+      "referrals": "Referrals"
+    },
+    "byStatus": "By status",
+    "byDoctor": "By doctor",
+    "byDepartment": "By department",
+    "byType": "By type",
+    "byPriority": "By priority",
+    "trend": "Trend",
+    "noAccess": "You do not have access to management reports.",
+    "financialOnly": "Financial summary",
+    "emptyRange": "No data in this range"
   }
 }

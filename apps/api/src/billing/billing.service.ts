@@ -3,7 +3,7 @@ import { PrismaService } from "../common/prisma/prisma.service";
 import { NumberingService } from "../common/numbering/numbering.service";
 import { AuthUser } from "../common/auth/auth-user";
 import { AuditService } from "../common/outbox/audit.service";
-import { IsArray, IsEnum, IsNumber, IsOptional, IsString, Min, ValidateNested } from "class-validator";
+import { IsArray, IsEnum, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 import { PaymentMethod } from "@prisma/client";
 
@@ -44,6 +44,20 @@ export class PaymentDto {
   notes?: string;
 }
 
+export class ListInvoicesQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize?: number;
+}
+
 @Injectable()
 export class BillingService {
   constructor(
@@ -56,16 +70,51 @@ export class BillingService {
     return this.prisma.priceListItem.findMany({
       where: { organizationId: orgId, isActive: true },
       orderBy: { code: "asc" },
+      take: 500,
     });
   }
 
-  list(orgId: string) {
-    return this.prisma.invoice.findMany({
-      where: { organizationId: orgId },
-      include: { patient: true, items: true, payments: true },
-      orderBy: { createdAt: "desc" },
-      take: 100,
-    });
+  /**
+   * Invoice list — backward compatible:
+   * - No page/pageSize → array (take 100), legacy billing UI contract
+   * - With page/pageSize → { items, total, page, pageSize }
+   */
+  async list(orgId: string, query: ListInvoicesQueryDto = {}) {
+    const where = { organizationId: orgId };
+    const include = {
+      patient: {
+        select: {
+          id: true,
+          mrn: true,
+          fullNameAr: true,
+          fullNameEn: true,
+        },
+      },
+      items: true,
+      payments: true,
+    } as const;
+    const paginate = query.page != null || query.pageSize != null;
+    if (!paginate) {
+      return this.prisma.invoice.findMany({
+        where,
+        include,
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      });
+    }
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.invoice.findMany({
+        where,
+        include,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.invoice.count({ where }),
+    ]);
+    return { items, total, page, pageSize };
   }
 
   async create(user: AuthUser, dto: CreateInvoiceDto) {

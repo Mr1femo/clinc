@@ -69,7 +69,8 @@
     "reason": "السبب",
     "cancel": "إلغاء",
     "noShow": "لم يحضر",
-    "queue": "الطابور"
+    "queue": "الطابور",
+    "loadMore": "تحميل المزيد"
   },
   "dash": {
     "todayPatients": "مرضى اليوم",
@@ -414,5 +415,54 @@
     "issue": "إصدار فاتورة",
     "pay": "تحصيل المتبقي",
     "item": "البند"
+  },
+  "reports": {
+    "title": "تقارير الإدارة",
+    "subtitle": "مؤشرات تشغيلية مجمّعة حسب نطاق التاريخ والمنطقة الزمنية للمركز",
+    "range": "النطاق الزمني",
+    "timezone": "المنطقة الزمنية",
+    "preset": {
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "this_week": "هذا الأسبوع",
+      "this_month": "هذا الشهر",
+      "last_month": "الشهر الماضي",
+      "this_year": "هذه السنة",
+      "custom": "مخصص"
+    },
+    "from": "من",
+    "to": "إلى",
+    "apply": "تطبيق",
+    "sections": {
+      "overview": "نظرة عامة",
+      "patients": "المرضى",
+      "appointments": "المواعيد",
+      "encounters": "الاستشارات",
+      "orders": "الطلبات السريرية",
+      "departments": "الأقسام"
+    },
+    "kpi": {
+      "activePatients": "مرضى نشطون",
+      "newPatients": "مرضى جدد",
+      "archivedPatients": "مؤرشفون",
+      "growth": "نمو المرضى",
+      "appointments": "المواعيد",
+      "encounters": "الاستشارات",
+      "orders": "الطلبات",
+      "lab": "المختبر",
+      "pharmacy": "الصيدلية",
+      "nursing": "التمريض",
+      "radiology": "الأشعة",
+      "referrals": "الإحالات"
+    },
+    "byStatus": "حسب الحالة",
+    "byDoctor": "حسب الطبيب",
+    "byDepartment": "حسب القسم",
+    "byType": "حسب النوع",
+    "byPriority": "حسب الأولوية",
+    "trend": "الاتجاه",
+    "noAccess": "ليس لديك صلاحية عرض تقارير الإدارة.",
+    "financialOnly": "عرض مالي مختصر",
+    "emptyRange": "لا توجد بيانات في هذا النطاق"
   }
 }

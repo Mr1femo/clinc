@@ -13,7 +13,8 @@ export default function BillingPage() {
   const [form, setForm] = useState({ patientId: "", priceId: "" });
 
   async function load() {
-    setInvoices(await api("/billing/invoices"));
+    const inv = await api<any>("/billing/invoices?page=1&pageSize=50");
+    setInvoices(Array.isArray(inv) ? inv : inv.items ?? []);
     setPatients((await api<any>("/patients?pageSize=100")).items ?? []);
     setPrices(await api("/billing/price-list"));
   }

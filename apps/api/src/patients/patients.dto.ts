@@ -379,4 +379,22 @@ export class ListPatientsQueryDto {
   order?: "asc" | "desc";
 }
 
+/** Optional pagination for chart sub-resources and timeline. */
+export class PatientChartPageQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize?: number;
+  @IsOptional()
+  @IsString()
+  encounterId?: string;
+}
+
 export { DocumentCategory };

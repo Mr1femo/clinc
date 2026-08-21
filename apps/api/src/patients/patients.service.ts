@@ -18,6 +18,7 @@ import {
   DuplicateCheckDto,
   HistoryDto,
   ListPatientsQueryDto,
+  PatientChartPageQueryDto,
   PreviousDoctorDto,
   UpdatePatientDto,
 } from "./patients.dto";
@@ -564,14 +565,195 @@ export class PatientsService {
     return row;
   }
 
-  async getTimeline(user: AuthUser, patientId: string, encounterId?: string) {
+  /**
+   * Timeline — backward compatible:
+   * - No page/pageSize → raw array (legacy contract for encounter + older clients)
+   * - With page and/or pageSize → { items, total, page, pageSize }
+   */
+  async getTimeline(user: AuthUser, patientId: string, query: PatientChartPageQueryDto = {}) {
     await this.requireInOrg(user, patientId);
     await this.access.assert(user, patientId, "limited");
-    return this.prisma.patientTimelineEvent.findMany({
-      where: { patientId, ...(encounterId ? { encounterId } : {}) },
-      include: { actor: { omit: { passwordHash: true } } },
-      orderBy: { occurredAt: "asc" },
-    });
+    const where: Prisma.PatientTimelineEventWhereInput = {
+      patientId,
+      ...(query.encounterId ? { encounterId: query.encounterId } : {}),
+    };
+    const include = { actor: { omit: { passwordHash: true as const } } };
+    const paginate = query.page != null || query.pageSize != null;
+    if (!paginate) {
+      return this.prisma.patientTimelineEvent.findMany({
+        where,
+        include,
+        orderBy: { occurredAt: "asc" },
+      });
+    }
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 50;
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.patientTimelineEvent.findMany({
+        where,
+        include,
+        orderBy: { occurredAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.patientTimelineEvent.count({ where }),
+    ]);
+    return { items, total, page, pageSize };
+  }
+
+  async listChartEncounters(user: AuthUser, patientId: string, query: PatientChartPageQueryDto) {
+    await this.requireInOrg(user, patientId);
+    const level = await this.access.assert(user, patientId, "limited");
+    const hideClinical =
+      user.roles.includes("RECEPTIONIST") ||
+      user.roles.includes("ACCOUNTANT") ||
+      level === "limited" ||
+      level === "billing";
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const where: Prisma.EncounterWhereInput = {
+      patientId,
+      organizationId: user.organizationId!,
+    };
+    const total = await this.prisma.encounter.count({ where });
+    const items = hideClinical
+      ? await this.prisma.encounter.findMany({
+          where,
+          select: {
+            id: true,
+            startedAt: true,
+            status: true,
+            departmentId: true,
+            doctorId: true,
+          },
+          orderBy: { startedAt: "desc" },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        })
+      : await this.prisma.encounter.findMany({
+          where,
+          include: {
+            doctor: { omit: { passwordHash: true } },
+            department: true,
+            diagnoses: true,
+          },
+          orderBy: { startedAt: "desc" },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        });
+    return { items, total, page, pageSize };
+  }
+
+  async listChartOrders(user: AuthUser, patientId: string, query: PatientChartPageQueryDto) {
+    await this.requireInOrg(user, patientId);
+    const level = await this.access.assert(user, patientId, "limited");
+    const hideClinical =
+      user.roles.includes("RECEPTIONIST") ||
+      user.roles.includes("ACCOUNTANT") ||
+      level === "limited" ||
+      level === "billing";
+    if (hideClinical) return { items: [], total: 0, page: query.page ?? 1, pageSize: query.pageSize ?? 20 };
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const where: Prisma.ClinicalOrderWhereInput = {
+      patientId,
+      organizationId: user.organizationId!,
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.clinicalOrder.findMany({
+        where,
+        include: {
+          items: true,
+          orderingDoctor: { omit: { passwordHash: true } },
+          department: true,
+          referralOrder: {
+            include: {
+              targetDoctor: { select: { id: true, fullNameAr: true, fullNameEn: true } },
+              targetDepartment: { select: { id: true, nameAr: true, nameEn: true, code: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.clinicalOrder.count({ where }),
+    ]);
+    return { items: rows, total, page, pageSize };
+  }
+
+  async listChartAppointments(user: AuthUser, patientId: string, query: PatientChartPageQueryDto) {
+    await this.requireInOrg(user, patientId);
+    await this.access.assert(user, patientId, "limited");
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const where: Prisma.AppointmentWhereInput = {
+      patientId,
+      organizationId: user.organizationId!,
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.appointment.findMany({
+        where,
+        include: { doctor: { omit: { passwordHash: true } }, department: true },
+        orderBy: { startsAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.appointment.count({ where }),
+    ]);
+    return { items: rows, total, page, pageSize };
+  }
+
+  async listChartVitals(user: AuthUser, patientId: string, query: PatientChartPageQueryDto) {
+    await this.requireInOrg(user, patientId);
+    const level = await this.access.assert(user, patientId, "limited");
+    const hideClinical =
+      user.roles.includes("RECEPTIONIST") ||
+      user.roles.includes("ACCOUNTANT") ||
+      level === "limited" ||
+      level === "billing";
+    if (hideClinical) return { items: [], total: 0, page: query.page ?? 1, pageSize: query.pageSize ?? 20 };
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const where: Prisma.VitalSignWhereInput = { patientId };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.vitalSign.findMany({
+        where,
+        orderBy: { recordedAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.vitalSign.count({ where }),
+    ]);
+    return { items: rows, total, page, pageSize };
+  }
+
+  async listChartLabResults(user: AuthUser, patientId: string, query: PatientChartPageQueryDto) {
+    await this.requireInOrg(user, patientId);
+    const level = await this.access.assert(user, patientId, "limited");
+    const hideClinical =
+      user.roles.includes("RECEPTIONIST") ||
+      user.roles.includes("ACCOUNTANT") ||
+      level === "limited" ||
+      level === "billing";
+    if (hideClinical) return { items: [], total: 0, page: query.page ?? 1, pageSize: query.pageSize ?? 20 };
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const where: Prisma.LabResultWhereInput = {
+      patientId,
+      organizationId: user.organizationId!,
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.labResult.findMany({
+        where,
+        include: { items: true },
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.labResult.count({ where }),
+    ]);
+    return { items: rows, total, page, pageSize };
   }
 
   async addPreviousDoctor(user: AuthUser, patientId: string, dto: PreviousDoctorDto) {

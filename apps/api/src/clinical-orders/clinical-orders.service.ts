@@ -190,20 +190,43 @@ export class ClinicalOrdersService {
     return { items: rows.map((row) => this.present(user, row)), total, page, pageSize };
   }
 
-  async pendingForDoctor(user: AuthUser) {
+  /**
+   * Pending orders for the current doctor.
+   * - Legacy (no page/pageSize): array capped at 50
+   * - Paginated (page and/or pageSize): { items, total, page, pageSize }
+   */
+  async pendingForDoctor(user: AuthUser, query: ListClinicalOrdersQueryDto = {}) {
     const orgId = this.orgId(user);
     const clinical = this.hasClinicalOrderAccess(user);
-    const rows = await this.prisma.clinicalOrder.findMany({
-      where: {
-        organizationId: orgId,
-        orderingDoctorId: user.id,
-        status: { in: ["PENDING", "ACCEPTED", "IN_PROGRESS"] },
-      },
-      include: this.includeFor(clinical),
-      orderBy: { createdAt: "desc" },
-      take: 50,
-    });
-    return rows.map((row) => this.present(user, row));
+    const where: Prisma.ClinicalOrderWhereInput = {
+      organizationId: orgId,
+      orderingDoctorId: user.id,
+      status: { in: ["PENDING", "ACCEPTED", "IN_PROGRESS"] },
+    };
+    const include = this.includeFor(clinical);
+    const paginate = query.page != null || query.pageSize != null;
+    if (!paginate) {
+      const rows = await this.prisma.clinicalOrder.findMany({
+        where,
+        include,
+        orderBy: { createdAt: "desc" },
+        take: 50,
+      });
+      return rows.map((row) => this.present(user, row));
+    }
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.clinicalOrder.findMany({
+        where,
+        include,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.clinicalOrder.count({ where }),
+    ]);
+    return { items: rows.map((row) => this.present(user, row)), total, page, pageSize };
   }
 
   async get(user: AuthUser, id: string) {

@@ -24,6 +24,7 @@ import {
   HistoryDto,
   ListPatientsQueryDto,
   MedicationDto,
+  PatientChartPageQueryDto,
   PreviousDoctorDto,
   UpdatePatientDto,
 } from "./patients.dto";
@@ -167,9 +168,69 @@ export class PatientsController {
   timeline(
     @CurrentUser() user: AuthUser,
     @Param("id") id: string,
-    @Query("encounterId") encounterId?: string,
+    @Query() query: PatientChartPageQueryDto,
   ) {
-    return this.patients.getTimeline(user, id, encounterId);
+    return this.patients.getTimeline(user, id, query);
+  }
+
+  @Get(":id/chart/encounters")
+  @RequirePermissions(
+    PERMISSIONS.PATIENT_READ,
+    PERMISSIONS.PATIENT_READ_LIMITED,
+    PERMISSIONS.PATIENT_MANAGE,
+    PERMISSIONS.CLINICAL_NOTE_READ,
+  )
+  chartEncounters(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Query() query: PatientChartPageQueryDto,
+  ) {
+    return this.patients.listChartEncounters(user, id, query);
+  }
+
+  @Get(":id/chart/orders")
+  @RequirePermissions(PERMISSIONS.PATIENT_READ, PERMISSIONS.CLINICAL_NOTE_READ, PERMISSIONS.ORDER_READ)
+  chartOrders(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Query() query: PatientChartPageQueryDto,
+  ) {
+    return this.patients.listChartOrders(user, id, query);
+  }
+
+  @Get(":id/chart/appointments")
+  @RequirePermissions(
+    PERMISSIONS.PATIENT_READ,
+    PERMISSIONS.PATIENT_READ_LIMITED,
+    PERMISSIONS.PATIENT_MANAGE,
+    PERMISSIONS.APPOINTMENT_READ,
+  )
+  chartAppointments(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Query() query: PatientChartPageQueryDto,
+  ) {
+    return this.patients.listChartAppointments(user, id, query);
+  }
+
+  @Get(":id/chart/vitals")
+  @RequirePermissions(PERMISSIONS.PATIENT_READ, PERMISSIONS.CLINICAL_NOTE_READ)
+  chartVitals(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Query() query: PatientChartPageQueryDto,
+  ) {
+    return this.patients.listChartVitals(user, id, query);
+  }
+
+  @Get(":id/chart/lab-results")
+  @RequirePermissions(PERMISSIONS.PATIENT_READ, PERMISSIONS.CLINICAL_NOTE_READ, PERMISSIONS.LAB_RESULT_READ)
+  chartLabResults(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Query() query: PatientChartPageQueryDto,
+  ) {
+    return this.patients.listChartLabResults(user, id, query);
   }
 
   @Post(":id/previous-doctors")
