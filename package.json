@@ -1,0 +1,25 @@
+{
+  "name": "medical-center-os",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w api\" \"npm run dev -w web\"",
+    "build": "npm run build -w api && npm run build -w web",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:generate": "npm run prisma -w api generate",
+    "db:migrate": "npm run prisma -w api -- migrate dev",
+    "db:push": "npm run prisma -w api -- db push",
+    "db:seed": "npm run seed -w api",
+    "postinstall": "npm run build -w @mcos/shared",
+    "db:reset": "npm run prisma -w api -- migrate reset --force"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

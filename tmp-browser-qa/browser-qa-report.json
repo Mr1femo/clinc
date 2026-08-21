@@ -1,0 +1,677 @@
+{
+  "startedAt": "2026-08-21T00:22:09.467Z",
+  "results": [
+    {
+      "status": "PASS",
+      "area": "reception:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:reception",
+      "msg": "has /appointments"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:reception",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:reception",
+      "msg": "has /billing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:reception",
+      "msg": "hidden /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:reception",
+      "msg": "hidden /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:reception",
+      "msg": "hidden /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:reception",
+      "msg": "hidden /radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:reception",
+      "msg": "hidden /referrals"
+    },
+    {
+      "status": 200,
+      "area": "reception:patients",
+      "msg": "Loaded /ar/patients"
+    },
+    {
+      "status": 200,
+      "area": "reception:patients-new",
+      "msg": "Loaded /ar/patients/new"
+    },
+    {
+      "status": 200,
+      "area": "reception:appointments",
+      "msg": "Loaded /ar/appointments"
+    },
+    {
+      "status": "PASS",
+      "area": "reception:appointments",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": 200,
+      "area": "reception:patients2",
+      "msg": "Loaded /ar/patients"
+    },
+    {
+      "status": "PASS",
+      "area": "reception:patient-profile",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "reception:privacy",
+      "msg": "No clinical tabs for reception"
+    },
+    {
+      "status": "PASS",
+      "area": "doctor:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:doctor",
+      "msg": "has /appointments"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:doctor",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:doctor",
+      "msg": "has /referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:doctor",
+      "msg": "hidden /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:doctor",
+      "msg": "hidden /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:doctor",
+      "msg": "hidden /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:doctor",
+      "msg": "hidden /radiology"
+    },
+    {
+      "status": 200,
+      "area": "doctor:patients",
+      "msg": "Loaded /ar/patients"
+    },
+    {
+      "status": 200,
+      "area": "doctor:appointments",
+      "msg": "Loaded /ar/appointments"
+    },
+    {
+      "status": 200,
+      "area": "doctor:referrals",
+      "msg": "Loaded /ar/referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "doctor:referrals",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "doctor:profile",
+      "msg": "Referrals tab present"
+    },
+    {
+      "status": "PASS",
+      "area": "doctor:profile",
+      "msg": "Clinical tabs present"
+    },
+    {
+      "status": "PASS",
+      "area": "lab:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:lab",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:lab",
+      "msg": "has /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:lab",
+      "msg": "hidden /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:lab",
+      "msg": "hidden /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:lab",
+      "msg": "hidden /radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:lab",
+      "msg": "hidden /referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:lab",
+      "msg": "hidden /appointments"
+    },
+    {
+      "status": 200,
+      "area": "lab:queue",
+      "msg": "Loaded /ar/laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "pharmacy:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:pharmacy",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:pharmacy",
+      "msg": "has /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:pharmacy",
+      "msg": "hidden /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:pharmacy",
+      "msg": "hidden /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:pharmacy",
+      "msg": "hidden /radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:pharmacy",
+      "msg": "hidden /referrals"
+    },
+    {
+      "status": 200,
+      "area": "pharmacy:queue",
+      "msg": "Loaded /ar/pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nurse:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:nurse",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:nurse",
+      "msg": "has /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:nurse",
+      "msg": "has /appointments"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:nurse",
+      "msg": "hidden /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:nurse",
+      "msg": "hidden /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:nurse",
+      "msg": "hidden /radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:nurse",
+      "msg": "hidden /referrals"
+    },
+    {
+      "status": 200,
+      "area": "nurse:queue",
+      "msg": "Loaded /ar/nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "radiology:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:radiology",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:radiology",
+      "msg": "has /radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:radiology",
+      "msg": "hidden /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:radiology",
+      "msg": "hidden /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:radiology",
+      "msg": "hidden /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:radiology",
+      "msg": "hidden /referrals"
+    },
+    {
+      "status": 200,
+      "area": "radiology:queue",
+      "msg": "Loaded /ar/radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "radiology:queue",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "referral:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:referral",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:referral",
+      "msg": "has /referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:referral",
+      "msg": "hidden /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:referral",
+      "msg": "hidden /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:referral",
+      "msg": "hidden /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:referral",
+      "msg": "hidden /radiology"
+    },
+    {
+      "status": 200,
+      "area": "referral:queue",
+      "msg": "Loaded /ar/referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "manager:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:manager",
+      "msg": "has /appointments"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:manager",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:manager",
+      "msg": "hidden /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:manager",
+      "msg": "hidden /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:manager",
+      "msg": "hidden /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:manager",
+      "msg": "hidden /radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:manager",
+      "msg": "hidden /referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "admin:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:admin",
+      "msg": "has /patients"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:admin",
+      "msg": "has /radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "super:login",
+      "msg": "RTL dir=rtl lang=ar"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:super",
+      "msg": "has /laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:super",
+      "msg": "has /pharmacy"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:super",
+      "msg": "has /nursing"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:super",
+      "msg": "has /radiology"
+    },
+    {
+      "status": "PASS",
+      "area": "nav:super",
+      "msg": "has /referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:desktop",
+      "msg": "ok /ar/patients"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:desktop",
+      "msg": "ok /ar/appointments"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:desktop",
+      "msg": "ok /ar/referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:tablet",
+      "msg": "ok /ar/patients"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:tablet",
+      "msg": "ok /ar/appointments"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:tablet",
+      "msg": "ok /ar/referrals"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:mobile",
+      "msg": "ok /ar/patients"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:mobile",
+      "msg": "ok /ar/appointments"
+    },
+    {
+      "status": "PASS",
+      "area": "viewport:mobile",
+      "msg": "ok /ar/referrals"
+    },
+    {
+      "status": 200,
+      "area": "states:lab",
+      "msg": "Loaded /ar/laboratory"
+    },
+    {
+      "status": "PASS",
+      "area": "states:lab",
+      "msg": "Queue page rendered content"
+    },
+    {
+      "status": "PASS",
+      "area": "states:login-error",
+      "msg": "Error/stay-on-login after bad credentials"
+    }
+  ],
+  "defects": [],
+  "pages": [
+    "/ar/patients",
+    "/ar/patients/new",
+    "/ar/appointments",
+    "/ar/patients",
+    "/ar/patients",
+    "/ar/patients",
+    "/ar/appointments",
+    "/ar/referrals",
+    "/ar/patients/7e1e6fa4-c299-4e62-af49-35dea74e4e64",
+    "/ar/laboratory",
+    "/ar/pharmacy",
+    "/ar/nursing",
+    "/ar/radiology",
+    "/ar/referrals",
+    "/ar/laboratory"
+  ],
+  "navigation": {
+    "reception": [
+      "/ar/dashboard",
+      "/ar/appointments",
+      "/ar/patients",
+      "/ar/billing"
+    ],
+    "doctor": [
+      "/ar/dashboard",
+      "/ar/appointments",
+      "/ar/patients",
+      "/ar/referrals"
+    ],
+    "lab": [
+      "/ar/dashboard",
+      "/ar/patients",
+      "/ar/laboratory"
+    ],
+    "pharmacy": [
+      "/ar/dashboard",
+      "/ar/patients",
+      "/ar/pharmacy"
+    ],
+    "nurse": [
+      "/ar/dashboard",
+      "/ar/appointments",
+      "/ar/patients",
+      "/ar/nursing"
+    ],
+    "radiology": [
+      "/ar/dashboard",
+      "/ar/patients",
+      "/ar/radiology"
+    ],
+    "referral": [
+      "/ar/dashboard",
+      "/ar/patients",
+      "/ar/referrals"
+    ],
+    "manager": [
+      "/ar/dashboard",
+      "/ar/appointments",
+      "/ar/patients",
+      "/ar/billing",
+      "/ar/admin/departments",
+      "/ar/admin/audit",
+      "/ar/reports"
+    ],
+    "admin": [
+      "/ar/dashboard",
+      "/ar/appointments",
+      "/ar/patients",
+      "/ar/radiology",
+      "/ar/billing",
+      "/ar/admin/users",
+      "/ar/admin/departments",
+      "/ar/admin/audit",
+      "/ar/reports"
+    ],
+    "super": [
+      "/ar/dashboard",
+      "/ar/appointments",
+      "/ar/patients",
+      "/ar/laboratory",
+      "/ar/pharmacy",
+      "/ar/nursing",
+      "/ar/radiology",
+      "/ar/referrals",
+      "/ar/billing",
+      "/ar/admin/users",
+      "/ar/admin/departments",
+      "/ar/admin/audit",
+      "/ar/reports"
+    ]
+  },
+  "viewports": {
+    "desktop": "PASS",
+    "tablet": "PASS",
+    "mobile": "PASS"
+  },
+  "rtl": {
+    "reception:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "reception:appointments": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "reception:patient-profile": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "doctor:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "doctor:referrals": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "lab:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "pharmacy:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "nurse:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "radiology:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "radiology:queue": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "referral:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "manager:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "admin:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    "super:login": {
+      "dir": "rtl",
+      "lang": "ar"
+    }
+  },
+  "finishedAt": "2026-08-21T00:24:32.535Z",
+  "summary": {
+    "pass": 89,
+    "fail": 0,
+    "note": 0
+  }
+}

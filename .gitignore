@@ -1,0 +1,16 @@
+node_modules
+storage
+apps/api/storage
+dist
+.next
+.turbo
+coverage
+*.log
+.env
+.env.local
+apps/api/.env
+apps/web/.env.local
+prisma/*.db
+apps/api/prisma/migrations/**/migration_lock.toml
+.DS_Store
+Thumbs.db
