@@ -1,0 +1,63 @@
+{
+  "startedAt": "2026-08-21T02:08:38.737Z",
+  "results": [
+    {
+      "status": "PASS",
+      "msg": "Login RTL"
+    },
+    {
+      "status": "PASS",
+      "msg": "Reception dashboard"
+    },
+    {
+      "status": "PASS",
+      "msg": "Reception is not specialty queue home"
+    },
+    {
+      "status": "PASS",
+      "msg": "Doctor dashboard"
+    },
+    {
+      "status": "PASS",
+      "msg": "Manager admin dashboard"
+    },
+    {
+      "status": "PASS",
+      "msg": "Center Admin dashboard"
+    },
+    {
+      "status": "PASS",
+      "msg": "Super Admin dashboard"
+    },
+    {
+      "status": "PASS",
+      "msg": "Radiology specialty dashboard"
+    },
+    {
+      "status": "PASS",
+      "msg": "Radiology not routed to reception-only view"
+    },
+    {
+      "status": "PASS",
+      "msg": "Referral specialty dashboard"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 1280 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 768 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 390 ok"
+    }
+  ],
+  "defects": [],
+  "finishedAt": "2026-08-21T02:09:30.085Z",
+  "summary": {
+    "pass": 13,
+    "fail": 0
+  }
+}

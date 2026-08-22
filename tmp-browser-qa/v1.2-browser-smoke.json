@@ -1,0 +1,74 @@
+{
+  "startedAt": "2026-08-22T01:25:07.219Z",
+  "results": [
+    {
+      "status": "PASS",
+      "msg": "login_page_rtl",
+      "dir": "rtl"
+    },
+    {
+      "status": "PASS",
+      "msg": "login_submit",
+      "url": "http://localhost:3000/ar/dashboard"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/dashboard",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/patients",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/appointments",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/reports",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/billing",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/notifications",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/laboratory",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/pharmacy",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/nursing",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/radiology",
+      "dir": "rtl"
+    },
+    {
+      "status": 200,
+      "msg": "page_/ar/referrals",
+      "dir": "rtl"
+    }
+  ],
+  "defects": [],
+  "finishedAt": "2026-08-22T01:25:39.508Z",
+  "passed": 2,
+  "failed": 0
+}

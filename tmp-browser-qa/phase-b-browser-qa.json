@@ -1,0 +1,64 @@
+{
+  "startedAt": "2026-08-21T01:43:36.648Z",
+  "results": [
+    {
+      "status": "PASS",
+      "msg": "Seed check appointments",
+      "patientId": "fff71ab1-1562-444d-a869-2f4ef3e50cdc",
+      "created": 0,
+      "total": 25
+    },
+    {
+      "status": "PASS",
+      "msg": "RTL on chart"
+    },
+    {
+      "status": "PASS",
+      "msg": "Visits shows load more or count"
+    },
+    {
+      "status": "PASS",
+      "msg": "Load More click on visits succeeded"
+    },
+    {
+      "status": "PASS",
+      "msg": "Radiology limited: no laboratory clinical tab"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 1280 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 768 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 390 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Doctor has laboratory tab"
+    },
+    {
+      "status": "PASS",
+      "msg": "Reception visits: no vitals block"
+    },
+    {
+      "status": "PASS",
+      "msg": "Reception: no laboratory clinical tab"
+    },
+    {
+      "status": "PASS",
+      "msg": "Chart appointments page 2 returns older/different records",
+      "total": 25,
+      "page2Count": 5
+    }
+  ],
+  "defects": [],
+  "finishedAt": "2026-08-21T01:44:06.879Z",
+  "summary": {
+    "pass": 12,
+    "fail": 0
+  }
+}

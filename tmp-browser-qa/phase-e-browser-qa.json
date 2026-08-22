@@ -1,0 +1,79 @@
+{
+  "startedAt": "2026-08-22T00:25:42.841Z",
+  "results": [
+    {
+      "status": "PASS",
+      "msg": "Doctor RTL"
+    },
+    {
+      "status": "PASS",
+      "msg": "Doctor notifications page renders"
+    },
+    {
+      "status": "PASS",
+      "msg": "Reception RTL"
+    },
+    {
+      "status": "PASS",
+      "msg": "Reception notifications page renders"
+    },
+    {
+      "status": "PASS",
+      "msg": "Pharmacy RTL"
+    },
+    {
+      "status": "PASS",
+      "msg": "Pharmacy notifications page renders"
+    },
+    {
+      "status": "PASS",
+      "msg": "Lab RTL"
+    },
+    {
+      "status": "PASS",
+      "msg": "Lab notifications page renders"
+    },
+    {
+      "status": "PASS",
+      "msg": "Radiology RTL"
+    },
+    {
+      "status": "PASS",
+      "msg": "Radiology notifications page renders"
+    },
+    {
+      "status": "PASS",
+      "msg": "Referral RTL"
+    },
+    {
+      "status": "PASS",
+      "msg": "Referral notifications page renders"
+    },
+    {
+      "status": "PASS",
+      "msg": "Admin RTL"
+    },
+    {
+      "status": "PASS",
+      "msg": "Admin notifications page renders"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 1280 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 768 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 390 ok"
+    }
+  ],
+  "defects": [],
+  "finishedAt": "2026-08-22T00:26:38.492Z",
+  "summary": {
+    "pass": 17,
+    "fail": 0
+  }
+}

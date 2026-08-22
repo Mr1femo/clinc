@@ -1,0 +1,47 @@
+{
+  "startedAt": "2026-08-21T01:16:38.247Z",
+  "results": [
+    {
+      "status": "PASS",
+      "msg": "Dashboard loads"
+    },
+    {
+      "status": "PASS",
+      "msg": "Reports page loads"
+    },
+    {
+      "status": "PASS",
+      "msg": "Billing page loads"
+    },
+    {
+      "status": "PASS",
+      "msg": "Patient chart timeline tab opens"
+    },
+    {
+      "status": "PASS",
+      "msg": "Timeline tab content ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "RTL on patient chart"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 1280 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 768 ok"
+    },
+    {
+      "status": "PASS",
+      "msg": "Viewport 390 ok"
+    }
+  ],
+  "defects": [],
+  "finishedAt": "2026-08-21T01:16:56.345Z",
+  "summary": {
+    "pass": 9,
+    "fail": 0
+  }
+}

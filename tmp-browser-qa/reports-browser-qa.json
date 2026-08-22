@@ -1,0 +1,176 @@
+{
+  "startedAt": "2026-08-21T01:01:42.273Z",
+  "results": [
+    {
+      "status": "PASS",
+      "msg": "Arabic RTL direction",
+      "dir": "rtl",
+      "lang": "ar"
+    },
+    {
+      "status": "PASS",
+      "msg": "Arabic reports content visible"
+    },
+    {
+      "status": "PASS",
+      "msg": "No error on initial load"
+    },
+    {
+      "status": "PASS",
+      "msg": "No error at 1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "Loaded at 1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "Filters visible at 1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "KPI cards at 1280",
+      "kpiCount": 26
+    },
+    {
+      "status": "PASS",
+      "msg": "Section نظرة عامة @1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section المرضى @1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section المواعيد @1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الاستشارات @1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الطلبات السريرية @1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الأقسام @1280"
+    },
+    {
+      "status": "PASS",
+      "msg": "Chart/bar containers ok @1280",
+      "bars": 29
+    },
+    {
+      "status": "PASS",
+      "msg": "No error at 768"
+    },
+    {
+      "status": "PASS",
+      "msg": "Loaded at 768"
+    },
+    {
+      "status": "PASS",
+      "msg": "Filters visible at 768"
+    },
+    {
+      "status": "PASS",
+      "msg": "KPI cards at 768",
+      "kpiCount": 26
+    },
+    {
+      "status": "PASS",
+      "msg": "Section نظرة عامة @768"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section المرضى @768"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section المواعيد @768"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الاستشارات @768"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الطلبات السريرية @768"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الأقسام @768"
+    },
+    {
+      "status": "PASS",
+      "msg": "Chart/bar containers ok @768",
+      "bars": 29
+    },
+    {
+      "status": "PASS",
+      "msg": "No error at 390"
+    },
+    {
+      "status": "PASS",
+      "msg": "Loaded at 390"
+    },
+    {
+      "status": "PASS",
+      "msg": "Filters visible at 390"
+    },
+    {
+      "status": "PASS",
+      "msg": "KPI cards at 390",
+      "kpiCount": 26
+    },
+    {
+      "status": "PASS",
+      "msg": "Section نظرة عامة @390"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section المرضى @390"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section المواعيد @390"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الاستشارات @390"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الطلبات السريرية @390"
+    },
+    {
+      "status": "PASS",
+      "msg": "Section الأقسام @390"
+    },
+    {
+      "status": "PASS",
+      "msg": "Chart/bar containers ok @390",
+      "bars": 29
+    },
+    {
+      "status": "PASS",
+      "msg": "Yesterday filter click"
+    },
+    {
+      "status": "PASS",
+      "msg": "Yesterday filter success state"
+    },
+    {
+      "status": "PASS",
+      "msg": "Custom range UI opens",
+      "dateInputs": 2
+    }
+  ],
+  "defects": [],
+  "finishedAt": "2026-08-21T01:02:01.392Z",
+  "summary": {
+    "pass": 39,
+    "fail": 0
+  }
+}
