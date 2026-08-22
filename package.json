@@ -15,8 +15,9 @@
     "db:migrate": "npm run prisma -w api -- migrate dev",
     "db:push": "npm run prisma -w api -- db push",
     "db:seed": "npm run seed -w api",
+    "db:greenfield": "npm run greenfield:bootstrap -w api",
     "postinstall": "npm run build -w @mcos/shared",
-    "db:reset": "npm run prisma -w api -- migrate reset --force"
+    "db:reset": "node -e \"if(process.env.ALLOW_SEED_WIPE!=='true'){console.error('Refusing db:reset. Set ALLOW_SEED_WIPE=true to confirm destructive reset.');process.exit(1)}\" && npm run prisma -w api -- migrate reset --force"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

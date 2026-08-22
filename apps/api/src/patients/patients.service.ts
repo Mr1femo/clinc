@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   StreamableFile,
@@ -87,7 +88,12 @@ export class PatientsService {
     ]);
 
     return {
-      items: rows.map(presentPatient),
+      items: rows.map((row) => {
+        const presented = presentPatient(row) as Record<string, unknown>;
+        const level = this.access.roleAccessLevel(user);
+        const redacted = this.access.redact(presented, level);
+        return redacted ?? presented;
+      }),
       total,
       page,
       pageSize,
@@ -192,7 +198,9 @@ export class PatientsService {
 
   async get(user: AuthUser, id: string) {
     await this.requireInOrg(user, id);
-    const level = await this.access.assert(user, id, "limited");
+    const roleLevel = this.access.roleAccessLevel(user);
+    const minLevel = roleLevel === "billing" ? "billing" : "limited";
+    const level = await this.access.assert(user, id, minLevel);
     const hideClinical =
       user.roles.includes("RECEPTIONIST") ||
       user.roles.includes("ACCOUNTANT") ||
@@ -252,7 +260,10 @@ export class PatientsService {
       },
     });
     if (!patient) throw new NotFoundException();
-    return { ...presentPatient(patient), accessLevel: level };
+    const presented = { ...presentPatient(patient), accessLevel: level } as Record<string, unknown>;
+    const redacted = this.access.redact(presented, level);
+    if (!redacted) throw new ForbiddenException("Not authorized to access this patient record");
+    return redacted;
   }
 
   async update(user: AuthUser, id: string, dto: UpdatePatientDto) {

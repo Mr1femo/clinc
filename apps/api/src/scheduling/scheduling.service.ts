@@ -10,6 +10,7 @@ import { AuthUser } from "../common/auth/auth-user";
 import { CreateAppointmentDto, ListAppointmentsQueryDto, QueueQueryDto, RescheduleAppointmentDto } from "./scheduling.dto";
 import { TimelineService } from "../timeline/timeline.service";
 import { AuditService } from "../common/outbox/audit.service";
+import { OutboxService } from "../common/outbox/outbox.service";
 import { dayRangeInTimeZone, ymdInTimeZone } from "../common/org-day";
 
 /** Default length used for overlap when `endsAt` is omitted. */
@@ -35,6 +36,7 @@ export class SchedulingService {
     private readonly prisma: PrismaService,
     private readonly timeline: TimelineService,
     private readonly audit: AuditService,
+    private readonly outbox: OutboxService,
   ) {}
 
   async list(user: AuthUser, query: ListAppointmentsQueryDto) {
@@ -147,6 +149,10 @@ export class SchedulingService {
       actorId: user.id,
       payload: { appointmentId: appt.id },
     });
+    await this.outbox.enqueue(orgId, "AppointmentCreated", {
+      appointmentId: appt.id,
+      doctorId: appt.doctorId,
+    });
     return presentAppointment(appt);
   }
 
@@ -222,6 +228,10 @@ export class SchedulingService {
       actorId: user.id,
       payload: { appointmentId: appt.id },
     });
+    await this.outbox.enqueue(this.orgId(user), "AppointmentArrived", {
+      appointmentId: appt.id,
+      doctorId: appt.doctorId,
+    });
     return presentAppointment(updated);
   }
 
@@ -251,6 +261,10 @@ export class SchedulingService {
       actorId: user.id,
       payload: { appointmentId: appt.id },
     });
+    await this.outbox.enqueue(this.orgId(user), "AppointmentCancelled", {
+      appointmentId: appt.id,
+      doctorId: appt.doctorId,
+    });
     return presentAppointment(updated);
   }
 
@@ -279,6 +293,10 @@ export class SchedulingService {
       titleEn: "Patient no-show",
       actorId: user.id,
       payload: { appointmentId: appt.id },
+    });
+    await this.outbox.enqueue(this.orgId(user), "AppointmentNoShow", {
+      appointmentId: appt.id,
+      doctorId: appt.doctorId,
     });
     return presentAppointment(updated);
   }

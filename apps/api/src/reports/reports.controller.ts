@@ -50,4 +50,18 @@ export class ReportsController {
   financial(@CurrentUser() user: AuthUser) {
     return this.reports.financial(user);
   }
+
+  /** Operational specialty home (queue KPIs). Aggregate range reports stay at GET /reports/radiology. */
+  @Get("ops/radiology")
+  @RequirePermissions(PERMISSIONS.RADIOLOGY_QUEUE, PERMISSIONS.REPORT_DEPT)
+  radiologyOps(@CurrentUser() user: AuthUser) {
+    return this.reports.radiology(user);
+  }
+
+  /** Operational specialty home (queue KPIs). Aggregate range reports stay at GET /reports/referrals. */
+  @Get("ops/referrals")
+  @RequirePermissions(PERMISSIONS.REFERRAL_QUEUE, PERMISSIONS.REPORT_DEPT)
+  referralOps(@CurrentUser() user: AuthUser) {
+    return this.reports.referrals(user);
+  }
 }

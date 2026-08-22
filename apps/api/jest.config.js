@@ -7,5 +7,5 @@ module.exports = {
   testEnvironment: "node",
   setupFiles: ["<rootDir>/test/setup.ts"],
   testTimeout: 60000,
-  forceExit: true,
+  // Do not forceExit — outbox poller is disabled in NODE_ENV=test; suites must close cleanly.
 };

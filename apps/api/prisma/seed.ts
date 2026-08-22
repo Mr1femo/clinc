@@ -4,60 +4,94 @@ import { ALL_PERMISSIONS, ROLE_PERMISSIONS, ROLE_KEYS } from "../../../packages/
 
 const prisma = new PrismaClient();
 
+/**
+ * Destructive wipe is opt-in only.
+ * - Empty DB: seed may proceed without ALLOW_SEED_WIPE.
+ * - Non-empty DB: requires ALLOW_SEED_WIPE=true.
+ * - NODE_ENV=production: still requires the flag; never wipes silently.
+ */
+async function ensureWipeAllowed(): Promise<boolean> {
+  const orgCount = await prisma.organization.count();
+  const wipe = process.env.ALLOW_SEED_WIPE === "true";
+  if (orgCount === 0) return false;
+  if (!wipe) {
+    throw new Error(
+      "Refusing to wipe existing database data. " +
+        "Re-run with ALLOW_SEED_WIPE=true only if you intentionally want a full reset. " +
+        "Production databases must never be wiped silently.",
+    );
+  }
+  if (process.env.NODE_ENV === "production") {
+    console.warn("[seed] ALLOW_SEED_WIPE=true in production — performing destructive reset");
+  }
+  return true;
+}
+
+async function wipeAll() {
+  await prisma.$transaction(async (tx) => {
+    await tx.outboxEvent.deleteMany();
+    await tx.notification.deleteMany();
+    await tx.payment.deleteMany();
+    await tx.invoiceItem.deleteMany();
+    await tx.invoice.deleteMany();
+    await tx.dispenseItem.deleteMany();
+    await tx.dispense.deleteMany();
+    await tx.pharmacyOrderItem.deleteMany();
+    await tx.labResultItem.deleteMany();
+    await tx.labResult.deleteMany();
+    await tx.labSample.deleteMany();
+    await tx.nursingProcedureRecord.deleteMany();
+    await tx.vitalSign.deleteMany();
+    await tx.clinicalOrderItem.deleteMany();
+    await tx.orderStatusHistory.deleteMany();
+    await tx.labOrder.deleteMany();
+    await tx.pharmacyOrder.deleteMany();
+    await tx.nursingOrder.deleteMany();
+    await tx.radiologyOrder.deleteMany();
+    await tx.referralOrder.deleteMany();
+    await tx.clinicalOrder.deleteMany();
+    await tx.clinicalNote.deleteMany();
+    await tx.diagnosis.deleteMany();
+    await tx.symptom.deleteMany();
+    await tx.treatmentPlan.deleteMany();
+    await tx.encounter.deleteMany();
+    await tx.appointment.deleteMany();
+    await tx.patientTimelineEvent.deleteMany();
+    await tx.auditLog.deleteMany();
+    await tx.patientDocument.deleteMany();
+    await tx.patientMedication.deleteMany();
+    await tx.medicalHistoryEntry.deleteMany();
+    await tx.patientPreviousDoctor.deleteMany();
+    await tx.chronicCondition.deleteMany();
+    await tx.patientAllergy.deleteMany();
+    await tx.emergencyContact.deleteMany();
+    await tx.patient.deleteMany();
+    await tx.session.deleteMany();
+    await tx.userRole.deleteMany();
+    await tx.userDepartment.deleteMany();
+    await tx.rolePermission.deleteMany();
+    await tx.user.deleteMany();
+    await tx.role.deleteMany();
+    await tx.permission.deleteMany();
+    await tx.inventoryLot.deleteMany();
+    await tx.priceListItem.deleteMany();
+    await tx.labTest.deleteMany();
+    await tx.medication.deleteMany();
+    await tx.nursingProcedure.deleteMany();
+    await tx.radiologyStudyRecord.deleteMany();
+    await tx.radiologyStudy.deleteMany();
+    await tx.numberSequence.deleteMany();
+    await tx.department.deleteMany();
+    await tx.organization.deleteMany();
+  });
+}
+
 async function main() {
   const passwordHash = await bcrypt.hash("Password123!", 10);
-
-  await prisma.outboxEvent.deleteMany();
-  await prisma.notification.deleteMany();
-  await prisma.payment.deleteMany();
-  await prisma.invoiceItem.deleteMany();
-  await prisma.invoice.deleteMany();
-  await prisma.dispenseItem.deleteMany();
-  await prisma.dispense.deleteMany();
-  await prisma.pharmacyOrderItem.deleteMany();
-  await prisma.labResultItem.deleteMany();
-  await prisma.labResult.deleteMany();
-  await prisma.labSample.deleteMany();
-  await prisma.nursingProcedureRecord.deleteMany();
-  await prisma.vitalSign.deleteMany();
-  await prisma.clinicalOrderItem.deleteMany();
-  await prisma.orderStatusHistory.deleteMany();
-  await prisma.labOrder.deleteMany();
-  await prisma.pharmacyOrder.deleteMany();
-  await prisma.nursingOrder.deleteMany();
-  await prisma.radiologyOrder.deleteMany();
-  await prisma.referralOrder.deleteMany();
-  await prisma.clinicalOrder.deleteMany();
-  await prisma.clinicalNote.deleteMany();
-  await prisma.diagnosis.deleteMany();
-  await prisma.symptom.deleteMany();
-  await prisma.treatmentPlan.deleteMany();
-  await prisma.encounter.deleteMany();
-  await prisma.appointment.deleteMany();
-  await prisma.patientTimelineEvent.deleteMany();
-  await prisma.auditLog.deleteMany();
-  await prisma.patientDocument.deleteMany();
-  await prisma.patientMedication.deleteMany();
-  await prisma.chronicCondition.deleteMany();
-  await prisma.patientAllergy.deleteMany();
-  await prisma.emergencyContact.deleteMany();
-  await prisma.patient.deleteMany();
-  await prisma.session.deleteMany();
-  await prisma.userRole.deleteMany();
-  await prisma.userDepartment.deleteMany();
-  await prisma.rolePermission.deleteMany();
-  await prisma.user.deleteMany();
-  await prisma.role.deleteMany();
-  await prisma.permission.deleteMany();
-  await prisma.inventoryLot.deleteMany();
-  await prisma.priceListItem.deleteMany();
-  await prisma.labTest.deleteMany();
-  await prisma.medication.deleteMany();
-  await prisma.nursingProcedure.deleteMany();
-  await prisma.radiologyStudy.deleteMany();
-  await prisma.numberSequence.deleteMany();
-  await prisma.department.deleteMany();
-  await prisma.organization.deleteMany();
+  const shouldWipe = await ensureWipeAllowed();
+  if (shouldWipe) {
+    await wipeAll();
+  }
 
   const org = await prisma.organization.create({
     data: { nameAr: "مركز النور الطبي", nameEn: "Al-Noor Medical Center", timezone: "Asia/Riyadh", locale: "ar" },

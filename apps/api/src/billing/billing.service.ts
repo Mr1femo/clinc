@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { InvoiceStatus, PaymentMethod, Prisma } from "@prisma/client";
 import { PrismaService } from "../common/prisma/prisma.service";
 import { NumberingService } from "../common/numbering/numbering.service";
 import { AuthUser } from "../common/auth/auth-user";
 import { AuditService } from "../common/outbox/audit.service";
-import { IsArray, IsEnum, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateNested } from "class-validator";
+import { IsArray, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
-import { PaymentMethod } from "@prisma/client";
 
 export class InvoiceItemDto {
   @IsString()
@@ -44,6 +44,16 @@ export class PaymentDto {
   notes?: string;
 }
 
+/** OUTSTANDING = ISSUED | PARTIALLY_PAID (open AR). */
+export const INVOICE_LIST_STATUS = [
+  "OUTSTANDING",
+  "DRAFT",
+  "ISSUED",
+  "PARTIALLY_PAID",
+  "PAID",
+  "VOID",
+] as const;
+
 export class ListInvoicesQueryDto {
   @IsOptional()
   @Type(() => Number)
@@ -56,7 +66,18 @@ export class ListInvoicesQueryDto {
   @Min(1)
   @Max(100)
   pageSize?: number;
+  @IsOptional()
+  @IsIn(INVOICE_LIST_STATUS)
+  status?: (typeof INVOICE_LIST_STATUS)[number];
 }
+
+type InvoiceLockRow = {
+  id: string;
+  status: InvoiceStatus;
+  total: Prisma.Decimal;
+  paid: Prisma.Decimal;
+  invoiceNumber: string;
+};
 
 @Injectable()
 export class BillingService {
@@ -74,14 +95,18 @@ export class BillingService {
     });
   }
 
-  /**
-   * Invoice list — backward compatible:
-   * - No page/pageSize → array (take 100), legacy billing UI contract
-   * - With page/pageSize → { items, total, page, pageSize }
-   */
-  async list(orgId: string, query: ListInvoicesQueryDto = {}) {
-    const where = { organizationId: orgId };
-    const include = {
+  private listWhere(orgId: string, query: ListInvoicesQueryDto): Prisma.InvoiceWhereInput {
+    const where: Prisma.InvoiceWhereInput = { organizationId: orgId };
+    if (query.status === "OUTSTANDING") {
+      where.status = { in: ["ISSUED", "PARTIALLY_PAID"] };
+    } else if (query.status) {
+      where.status = query.status;
+    }
+    return where;
+  }
+
+  private listInclude() {
+    return {
       patient: {
         select: {
           id: true,
@@ -93,6 +118,17 @@ export class BillingService {
       items: true,
       payments: true,
     } as const;
+  }
+
+  /**
+   * Invoice list — backward compatible:
+   * - No page/pageSize → array (take 100), legacy contract
+   * - With page/pageSize → { items, total, page, pageSize }
+   * Server-side status / OUTSTANDING filter applies in both modes.
+   */
+  async list(orgId: string, query: ListInvoicesQueryDto = {}) {
+    const where = this.listWhere(orgId, query);
+    const include = this.listInclude();
     const paginate = query.page != null || query.pageSize != null;
     if (!paginate) {
       return this.prisma.invoice.findMany({
@@ -118,12 +154,27 @@ export class BillingService {
   }
 
   async create(user: AuthUser, dto: CreateInvoiceDto) {
+    const orgId = user.organizationId!;
+    const patient = await this.prisma.patient.findFirst({
+      where: { id: dto.patientId, organizationId: orgId },
+      select: { id: true },
+    });
+    if (!patient) throw new NotFoundException("Patient not found in organization");
+
+    if (dto.encounterId) {
+      const encounter = await this.prisma.encounter.findFirst({
+        where: { id: dto.encounterId, organizationId: orgId, patientId: dto.patientId },
+        select: { id: true },
+      });
+      if (!encounter) throw new NotFoundException("Encounter not found for patient in organization");
+    }
+
     const total = dto.items.reduce((s, i) => s + i.unitPrice * (i.quantity ?? 1), 0);
     const invoice = await this.prisma.$transaction(async (tx) => {
-      const invoiceNumber = await this.numbering.next(user.organizationId!, "INV", "INV", tx);
+      const invoiceNumber = await this.numbering.next(orgId, "INV", "INV", tx);
       const created = await tx.invoice.create({
         data: {
-          organizationId: user.organizationId!,
+          organizationId: orgId,
           invoiceNumber,
           patientId: dto.patientId,
           encounterId: dto.encounterId,
@@ -139,16 +190,21 @@ export class BillingService {
             })),
           },
         },
-        include: { items: true, patient: true },
+        include: this.listInclude(),
       });
       await this.audit.log(
         {
-          organizationId: user.organizationId!,
+          organizationId: orgId,
           userId: user.id,
           action: "invoice.created",
           entity: "Invoice",
           entityId: created.id,
-          newJson: { invoiceNumber, total },
+          newJson: {
+            invoiceNumber,
+            total,
+            itemCount: dto.items.length,
+            status: "ISSUED",
+          },
         },
         tx,
       );
@@ -158,35 +214,114 @@ export class BillingService {
   }
 
   async pay(user: AuthUser, invoiceId: string, dto: PaymentDto) {
-    const invoice = await this.prisma.invoice.findFirst({
-      where: { id: invoiceId, organizationId: user.organizationId! },
-    });
-    if (!invoice) throw new NotFoundException();
-    if (invoice.status === "VOID" || invoice.status === "PAID") {
-      throw new BadRequestException("Invoice cannot accept payment");
-    }
-    const paid = Number(invoice.paid) + dto.amount;
-    if (paid > Number(invoice.total) + 0.001) throw new BadRequestException("Payment exceeds balance");
-    const status = paid >= Number(invoice.total) ? "PAID" : "PARTIALLY_PAID";
-    const updated = await this.prisma.invoice.update({
-      where: { id: invoiceId },
-      data: {
-        paid,
-        status,
-        payments: {
-          create: { amount: dto.amount, method: dto.method, receivedById: user.id, notes: dto.notes },
+    const orgId = user.organizationId!;
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<InvoiceLockRow[]>`
+        SELECT id, status, total, paid, "invoiceNumber"
+        FROM "Invoice"
+        WHERE id = ${invoiceId} AND "organizationId" = ${orgId}
+        FOR UPDATE
+      `;
+      if (!rows.length) throw new NotFoundException();
+      const invoice = rows[0];
+      if (invoice.status === "VOID" || invoice.status === "PAID" || invoice.status === "DRAFT") {
+        throw new BadRequestException("Invoice cannot accept payment");
+      }
+      const total = Number(invoice.total);
+      const previousPaid = Number(invoice.paid);
+      const nextPaid = previousPaid + dto.amount;
+      if (nextPaid > total + 0.001) {
+        throw new BadRequestException("Payment exceeds balance");
+      }
+      const status: InvoiceStatus = nextPaid >= total - 0.001 ? "PAID" : "PARTIALLY_PAID";
+
+      await tx.payment.create({
+        data: {
+          invoiceId,
+          amount: dto.amount,
+          method: dto.method,
+          receivedById: user.id,
+          notes: dto.notes,
         },
-      },
-      include: { payments: true, items: true, patient: true },
+      });
+
+      const updated = await tx.invoice.update({
+        where: { id: invoiceId },
+        data: { paid: nextPaid, status },
+        include: this.listInclude(),
+      });
+
+      await this.audit.log(
+        {
+          organizationId: orgId,
+          userId: user.id,
+          action: "payment.recorded",
+          entity: "Invoice",
+          entityId: invoiceId,
+          previousJson: {
+            invoiceNumber: invoice.invoiceNumber,
+            status: invoice.status,
+            paid: previousPaid,
+          },
+          newJson: {
+            invoiceNumber: invoice.invoiceNumber,
+            amount: dto.amount,
+            method: dto.method,
+            paid: nextPaid,
+            status,
+          },
+        },
+        tx,
+      );
+      return updated;
     });
-    await this.audit.log({
-      organizationId: user.organizationId!,
-      userId: user.id,
-      action: "payment.recorded",
-      entity: "Invoice",
-      entityId: invoiceId,
-      newJson: dto as object,
+  }
+
+  async voidInvoice(user: AuthUser, invoiceId: string) {
+    const orgId = user.organizationId!;
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<InvoiceLockRow[]>`
+        SELECT id, status, total, paid, "invoiceNumber"
+        FROM "Invoice"
+        WHERE id = ${invoiceId} AND "organizationId" = ${orgId}
+        FOR UPDATE
+      `;
+      if (!rows.length) throw new NotFoundException();
+      const invoice = rows[0];
+      if (invoice.status === "VOID") {
+        throw new BadRequestException("Invoice is already void");
+      }
+      if (invoice.status === "PAID") {
+        throw new BadRequestException("Paid invoice cannot be voided");
+      }
+
+      const updated = await tx.invoice.update({
+        where: { id: invoiceId },
+        data: { status: "VOID" },
+        include: this.listInclude(),
+      });
+
+      await this.audit.log(
+        {
+          organizationId: orgId,
+          userId: user.id,
+          action: "invoice.voided",
+          entity: "Invoice",
+          entityId: invoiceId,
+          previousJson: {
+            invoiceNumber: invoice.invoiceNumber,
+            status: invoice.status,
+            paid: Number(invoice.paid),
+            total: Number(invoice.total),
+          },
+          newJson: {
+            invoiceNumber: invoice.invoiceNumber,
+            status: "VOID",
+          },
+        },
+        tx,
+      );
+      return updated;
     });
-    return updated;
   }
 }

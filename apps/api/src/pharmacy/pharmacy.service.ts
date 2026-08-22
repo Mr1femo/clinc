@@ -261,6 +261,13 @@ export class PharmacyService {
             { orderId: clinicalOrderId, doctorId: rx.clinicalOrder.orderingDoctorId },
             tx,
           );
+        } else {
+          await this.outbox.enqueue(
+            orgId,
+            "PrescriptionPartiallyDispensed",
+            { orderId: clinicalOrderId, doctorId: rx.clinicalOrder.orderingDoctorId },
+            tx,
+          );
         }
       });
     } catch (err) {

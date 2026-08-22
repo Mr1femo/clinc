@@ -70,7 +70,9 @@
     "cancel": "إلغاء",
     "noShow": "لم يحضر",
     "queue": "الطابور",
-    "loadMore": "تحميل المزيد"
+    "loadMore": "تحميل المزيد",
+    "retry": "إعادة المحاولة",
+    "markRead": "تعليم كمقروء"
   },
   "dash": {
     "todayPatients": "مرضى اليوم",
@@ -90,7 +92,8 @@
     "dispensed": "تم الصرف",
     "lowStock": "مخزون منخفض",
     "expiring": "قارب على الانتهاء",
-    "completed": "مكتمل"
+    "completed": "مكتمل",
+    "openQueue": "فتح الطابور"
   },
   "status": {
     "PENDING": "قيد الانتظار",
@@ -229,7 +232,10 @@
     "noDocuments": "لا توجد مستندات بعد.",
     "noConditions": "لا توجد حالات مبلغ عنها.",
     "noPreviousDoctor": "لا يوجد طبيب سابق مسجل.",
-    "noTimeline": "لا توجد أحداث في الخط الزمني بعد."
+    "noTimeline": "لا توجد أحداث في الخط الزمني بعد.",
+    "vitals": "العلامات الحيوية",
+    "chartError": "تعذر تحميل السجل. يمكنك إعادة المحاولة.",
+    "showingOf": "{shown} من {total}"
   },
   "encounter": {
     "title": "الكشف",
@@ -414,7 +420,20 @@
     "title": "الفوترة",
     "issue": "إصدار فاتورة",
     "pay": "تحصيل المتبقي",
-    "item": "البند"
+    "item": "البند",
+    "void": "إلغاء الفاتورة",
+    "voidConfirm": "هل تريد إلغاء هذه الفاتورة؟ لا يمكن تحصيلها بعد الإلغاء.",
+    "filter": "التصفية",
+    "filterAll": "الكل",
+    "filterOutstanding": "المستحقات",
+    "total": "الإجمالي",
+    "paid": "المدفوع",
+    "balance": "المتبقي",
+    "empty": "لا توجد فواتير في هذا التصفية.",
+    "showingOf": "{shown} من {total}",
+    "issuedSuccess": "تم إصدار الفاتورة.",
+    "paidSuccess": "تم تسجيل الدفعة.",
+    "voidSuccess": "تم إلغاء الفاتورة."
   },
   "reports": {
     "title": "تقارير الإدارة",

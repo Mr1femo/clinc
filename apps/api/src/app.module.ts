@@ -1,10 +1,13 @@
-import { Module } from "@nestjs/common";
-import { APP_GUARD } from "@nestjs/core";
+import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
+import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
 import { PrismaModule } from "./common/prisma/prisma.module";
 import { CoreModule } from "./common/core.module";
 import { AuthGuard } from "./common/guards/auth.guard";
 import { PermissionsGuard } from "./common/guards/permissions.guard";
+import { GlobalExceptionFilter } from "./common/http/global-exception.filter";
+import { RequestIdMiddleware } from "./common/http/request-id.middleware";
+import { RequestLoggingMiddleware } from "./common/http/request-logging.middleware";
 import { IdentityModule } from "./identity/identity.module";
 import { OrganizationModule } from "./organization/organization.module";
 import { PatientsModule } from "./patients/patients.module";
@@ -45,6 +48,11 @@ import { ReportsModule } from "./reports/reports.module";
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_FILTER, useClass: GlobalExceptionFilter },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestIdMiddleware, RequestLoggingMiddleware).forRoutes("*");
+  }
+}

@@ -18,6 +18,7 @@ async function bootstrap() {
     origin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
     credentials: true,
   });
+  app.enableShutdownHooks();
   const port = Number(process.env.API_PORT ?? 4000);
   await app.listen(port);
   console.log(`API listening on http://localhost:${port}/api/v1`);

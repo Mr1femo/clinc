@@ -28,8 +28,14 @@ export class BillingController {
   }
 
   @Post("invoices/:id/payments")
-  @RequirePermissions(PERMISSIONS.PAYMENT_MANAGE, PERMISSIONS.BILLING_MANAGE)
+  @RequirePermissions(PERMISSIONS.PAYMENT_MANAGE)
   pay(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() dto: PaymentDto) {
     return this.billing.pay(user, id, dto);
+  }
+
+  @Post("invoices/:id/void")
+  @RequirePermissions(PERMISSIONS.BILLING_MANAGE)
+  voidInvoice(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.billing.voidInvoice(user, id);
   }
 }

@@ -4,17 +4,62 @@ import { AuthUser } from "../common/auth/auth-user";
 
 export type PatientAccessLevel = "none" | "billing" | "limited" | "full";
 
+const PHI_STRIP_KEYS = [
+  "nationalId",
+  "addressAr",
+  "addressEn",
+  "city",
+  "country",
+  "nationality",
+  "email",
+  "secondaryPhone",
+  "occupation",
+  "maritalStatus",
+  "bloodType",
+] as const;
+
 @Injectable()
 export class PatientAccessPolicy {
   constructor(private readonly prisma: PrismaService) {}
 
-  async level(user: AuthUser, patientId: string): Promise<PatientAccessLevel> {
+  /** Role-derived access level (no patient lookup). Used for list redaction. */
+  roleAccessLevel(user: AuthUser): PatientAccessLevel {
     if (user.roles.includes("SUPER_ADMIN") || user.roles.includes("CENTER_ADMIN")) {
       return "full";
     }
     if (user.roles.includes("MANAGER")) return "full";
     if (user.roles.includes("ACCOUNTANT") && !user.roles.includes("DOCTOR")) {
       return "billing";
+    }
+    if (user.roles.includes("DOCTOR") || user.roles.includes("NURSE")) {
+      return "full";
+    }
+    if (
+      user.roles.includes("RECEPTIONIST") ||
+      user.roles.includes("LAB_TECH") ||
+      user.roles.includes("PHARMACIST") ||
+      user.roles.includes("RADIOLOGY_TECH") ||
+      user.roles.includes("REFERRAL_COORDINATOR")
+    ) {
+      return "limited";
+    }
+    return "none";
+  }
+
+  async level(user: AuthUser, patientId: string): Promise<PatientAccessLevel> {
+    // Break-glass / management — full without requiring patient row for SUPER_ADMIN org-null edge
+    if (user.roles.includes("SUPER_ADMIN") || user.roles.includes("CENTER_ADMIN")) {
+      return "full";
+    }
+    if (user.roles.includes("MANAGER")) return "full";
+    if (user.roles.includes("ACCOUNTANT") && !user.roles.includes("DOCTOR")) {
+      const orgId = user.organizationId;
+      if (!orgId) return "none";
+      const patient = await this.prisma.patient.findFirst({
+        where: { id: patientId, organizationId: orgId },
+        select: { id: true },
+      });
+      return patient ? "billing" : "none";
     }
 
     const orgId = user.organizationId;
@@ -27,12 +72,13 @@ export class PatientAccessPolicy {
     if (!patient) return "none";
 
     if (user.roles.includes("RECEPTIONIST")) return "limited";
-
-    // Single-center clinical staff may open any org patient (walk-in / coverage).
-    if (user.roles.includes("DOCTOR") || user.roles.includes("NURSE")) {
-      return "full";
-    }
-    if (user.roles.includes("LAB_TECH") || user.roles.includes("PHARMACIST")) {
+    if (user.roles.includes("DOCTOR") || user.roles.includes("NURSE")) return "full";
+    if (
+      user.roles.includes("LAB_TECH") ||
+      user.roles.includes("PHARMACIST") ||
+      user.roles.includes("RADIOLOGY_TECH") ||
+      user.roles.includes("REFERRAL_COORDINATOR")
+    ) {
       return "limited";
     }
     return "none";
@@ -47,21 +93,46 @@ export class PatientAccessPolicy {
     return level;
   }
 
-  redact<T extends Record<string, unknown>>(patient: T, level: PatientAccessLevel) {
+  /**
+   * Strip PHI for limited/billing. Full returns unchanged.
+   * Limited keeps operational safety fields (allergies, meds, contacts) but not national ID / address / email.
+   */
+  redact<T extends Record<string, unknown>>(patient: T, level: PatientAccessLevel): Record<string, unknown> | null {
     if (level === "full") return patient;
-    const base = {
-      id: patient.id,
-      mrn: patient.mrn,
-      fullNameAr: patient.fullNameAr,
-      fullNameEn: patient.fullNameEn,
-      dateOfBirth: patient.dateOfBirth,
-      gender: patient.gender,
-      phone: patient.phone,
-    };
-    if (level === "billing") return { ...base, invoices: patient.invoices };
-    if (level === "limited") {
-      return { ...base, allergies: patient.allergies, currentMeds: patient.currentMeds };
+    if (level === "none") return null;
+
+    const out: Record<string, unknown> = { ...patient };
+    for (const key of PHI_STRIP_KEYS) {
+      delete out[key];
     }
-    return null;
+
+    if (level === "billing") {
+      const allowed = new Set([
+        "id",
+        "mrn",
+        "patientNumber",
+        "fullNameAr",
+        "fullNameEn",
+        "dateOfBirth",
+        "gender",
+        "phone",
+        "status",
+        "organizationId",
+        "createdAt",
+        "updatedAt",
+        "invoices",
+        "accessLevel",
+      ]);
+      for (const key of Object.keys(out)) {
+        if (!allowed.has(key)) delete out[key];
+      }
+      return out;
+    }
+
+    // limited — no deep clinical order/result payloads; keep front-desk operational nests
+    delete out.clinicalOrders;
+    delete out.labResults;
+    delete out.vitals;
+    return out;
   }
 }

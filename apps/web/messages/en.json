@@ -70,7 +70,9 @@
     "cancel": "Cancel",
     "noShow": "No-show",
     "queue": "Queue",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "retry": "Retry",
+    "markRead": "Mark read"
   },
   "dash": {
     "todayPatients": "Patients today",
@@ -90,7 +92,8 @@
     "dispensed": "Dispensed",
     "lowStock": "Low stock",
     "expiring": "Expiring",
-    "completed": "Completed"
+    "completed": "Completed",
+    "openQueue": "Open queue"
   },
   "status": {
     "PENDING": "Pending",
@@ -229,7 +232,10 @@
     "noDocuments": "No documents yet.",
     "noConditions": "No patient-reported conditions.",
     "noPreviousDoctor": "No previous doctor recorded.",
-    "noTimeline": "No timeline events yet."
+    "noTimeline": "No timeline events yet.",
+    "vitals": "Vital signs",
+    "chartError": "Could not load this record. You can retry.",
+    "showingOf": "{shown} of {total}"
   },
   "encounter": {
     "title": "Encounter",
@@ -414,7 +420,20 @@
     "title": "Billing",
     "issue": "Issue invoice",
     "pay": "Pay balance",
-    "item": "Item"
+    "item": "Item",
+    "void": "Void invoice",
+    "voidConfirm": "Void this invoice? It cannot accept payments afterward.",
+    "filter": "Filter",
+    "filterAll": "All",
+    "filterOutstanding": "Outstanding",
+    "total": "Total",
+    "paid": "Paid",
+    "balance": "Balance",
+    "empty": "No invoices for this filter.",
+    "showingOf": "{shown} of {total}",
+    "issuedSuccess": "Invoice issued.",
+    "paidSuccess": "Payment recorded.",
+    "voidSuccess": "Invoice voided."
   },
   "reports": {
     "title": "Management reports",

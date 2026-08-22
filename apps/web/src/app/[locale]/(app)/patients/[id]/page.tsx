@@ -1,13 +1,14 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, downloadFile } from "@/lib/api";
 import { Badge, Button, Card, Field, Input, Select, statusTone } from "@/components/ui/ui";
 import { useAuth } from "@/features/auth/auth-provider";
+import { useChartResource } from "@/features/patients/chart-paging";
 
 const clinicalTabs = [
   "allergies",
@@ -65,6 +66,61 @@ function Empty({ text }: { text: string }) {
   return <p className="text-sm text-[var(--muted)]">{text}</p>;
 }
 
+function ChartStatus({
+  loading,
+  error,
+  empty,
+  emptyText,
+  onRetry,
+  hasMore,
+  onLoadMore,
+  shown,
+  total,
+  synced,
+  children,
+}: {
+  loading: boolean;
+  error: string | null;
+  empty: boolean;
+  emptyText: string;
+  onRetry: () => void;
+  hasMore: boolean;
+  onLoadMore: () => void;
+  shown: number;
+  total: number;
+  synced: boolean;
+  children: ReactNode;
+}) {
+  const t = useTranslations();
+  return (
+    <div className="space-y-3">
+      {error ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          <p>
+            {t("patient.chartError")} {error}
+          </p>
+          <Button type="button" variant="outline" className="mt-2" onClick={onRetry} disabled={loading}>
+            {t("common.retry")}
+          </Button>
+        </div>
+      ) : null}
+      {loading && empty ? <p className="text-sm text-[var(--muted)]">{t("common.loading")}</p> : null}
+      {!loading && !error && empty ? <Empty text={emptyText} /> : null}
+      {children}
+      {synced && total > 0 ? (
+        <p className="text-xs text-[var(--muted)]">{t("patient.showingOf", { shown, total })}</p>
+      ) : null}
+      {(hasMore || !synced) && !error ? (
+        <div className="flex justify-center">
+          <Button type="button" variant="outline" onClick={onLoadMore} disabled={loading}>
+            {loading ? t("common.loading") : t("common.loadMore")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function PatientChartPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense fallback={<p>…</p>}>
@@ -85,6 +141,8 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
   const [timeline, setTimeline] = useState<any[]>([]);
   const [timelineTotal, setTimelineTotal] = useState(0);
   const [timelinePage, setTimelinePage] = useState(1);
+  const [timelineLoading, setTimelineLoading] = useState(false);
+  const [timelineError, setTimelineError] = useState<string | null>(null);
   const timelinePageSize = 50;
   const [doctors, setDoctors] = useState<any[]>([]);
   const [error, setError] = useState("");
@@ -113,6 +171,13 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
     [clinicalUser],
   );
 
+  const chartPageSize = 20;
+  const appointmentsChart = useChartResource(id, "appointments", patient?.appointments, chartPageSize);
+  const encountersChart = useChartResource(id, "encounters", patient?.encounters, chartPageSize);
+  const ordersChart = useChartResource(id, "orders", patient?.clinicalOrders, chartPageSize);
+  const labsChart = useChartResource(id, "lab-results", patient?.labResults, chartPageSize);
+  const vitalsChart = useChartResource(id, "vitals", patient?.vitals, chartPageSize);
+
   useEffect(() => {
     params.then((p) => setId(p.id));
   }, [params]);
@@ -124,19 +189,24 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
 
   async function loadTimeline(page = 1, append = false) {
     if (!id) return;
-    const res = await api<any>(`/patients/${id}/timeline?page=${page}&pageSize=${timelinePageSize}`).catch(() => null);
-    if (!res) {
+    setTimelineLoading(true);
+    setTimelineError(null);
+    try {
+      const res = await api<any>(`/patients/${id}/timeline?page=${page}&pageSize=${timelinePageSize}`);
+      const items = Array.isArray(res) ? res : res.items ?? [];
+      const total = Array.isArray(res) ? items.length : Number(res.total ?? items.length);
+      setTimelineTotal(total);
+      setTimelinePage(page);
+      setTimeline((prev) => dedupeTimelineEvents(append ? [...prev, ...items] : items));
+    } catch (e: any) {
+      setTimelineError(e?.message || t("common.error"));
       if (!append) {
         setTimeline([]);
         setTimelineTotal(0);
       }
-      return;
+    } finally {
+      setTimelineLoading(false);
     }
-    const items = Array.isArray(res) ? res : res.items ?? [];
-    const total = Array.isArray(res) ? items.length : Number(res.total ?? items.length);
-    setTimelineTotal(total);
-    setTimelinePage(page);
-    setTimeline((prev) => dedupeTimelineEvents(append ? [...prev, ...items] : items));
   }
 
   async function load() {
@@ -163,8 +233,37 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
       .catch(() => setDoctors([]));
   }, [canManage]);
 
+  useEffect(() => {
+    if (!id || !patient) return;
+    if (tab === "visits") {
+      void appointmentsChart.ensureSynced();
+      if (clinicalUser) {
+        void encountersChart.ensureSynced();
+        void vitalsChart.ensureSynced();
+      }
+    }
+    if (tab === "diagnoses" && clinicalUser) void encountersChart.ensureSynced();
+    if (tab === "laboratory" && clinicalUser) void labsChart.ensureSynced();
+    if (
+      clinicalUser &&
+      (tab === "prescriptions" || tab === "nursing" || tab === "radiology" || tab === "referrals")
+    ) {
+      void ordersChart.ensureSynced();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync on tab change only
+  }, [tab, id, patient?.id, clinicalUser]);
+
   if (loading && !patient) return <p>{t("common.loading")}</p>;
-  if (error && !patient) return <p className="text-sm text-red-700">{error}</p>;
+  if (error && !patient) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-red-700">{error}</p>
+        <Button type="button" variant="outline" onClick={() => load()}>
+          {t("common.retry")}
+        </Button>
+      </div>
+    );
+  }
   if (!patient) return <Empty text={t("common.empty")} />;
 
   const name = locale === "ar" ? patient.fullNameAr : patient.fullNameEn;
@@ -173,9 +272,16 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
   const severe = activeAllergies.filter((a: any) => a.severity === "SEVERE");
   const reported = (patient.chronicConditions ?? []).filter((c: any) => c.source !== "CLINICAL");
   const clinicalConditions = (patient.chronicConditions ?? []).filter((c: any) => c.source === "CLINICAL");
+  const pharmacyOrders = ordersChart.items.filter((o: any) => o.orderType === "PHARMACY");
+  const nursingOrders = ordersChart.items.filter((o: any) => o.orderType === "NURSING");
+  const radiologyOrders = ordersChart.items.filter((o: any) => o.orderType === "RADIOLOGY");
+  const referralOrders = ordersChart.items.filter((o: any) => o.orderType === "REFERRAL");
 
   async function startEncounter() {
-    const deptId = user?.homeClinic?.id || patient.encounters?.[0]?.departmentId;
+    const deptId =
+      user?.homeClinic?.id ||
+      (encountersChart.items?.[0] as any)?.departmentId ||
+      patient.encounters?.[0]?.departmentId;
     if (!deptId) {
       setError(t("patient.noDepartment"));
       return;
@@ -487,29 +593,80 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
         <div className="space-y-3">
           <Card className="space-y-2">
             <h3 className="font-medium">{t("nav.appointments")}</h3>
-            {(patient.appointments ?? []).map((a: any) => (
-              <div key={a.id} className="flex flex-wrap justify-between gap-2 py-2 border-b border-[var(--line)] text-sm">
-                <span>
-                  {new Date(a.startsAt).toLocaleString()} · {locale === "ar" ? a.doctor?.fullNameAr : a.doctor?.fullNameEn} ·{" "}
-                  {locale === "ar" ? a.department?.nameAr : a.department?.nameEn}
-                </span>
-                <Badge tone={statusTone(a.status)}>{t(`status.${a.status}`)}</Badge>
-              </div>
-            ))}
-            {!patient.appointments?.length ? <Empty text={t("common.empty")} /> : null}
+            <ChartStatus
+              loading={appointmentsChart.loading}
+              error={appointmentsChart.error}
+              empty={!appointmentsChart.items.length}
+              emptyText={t("common.empty")}
+              onRetry={appointmentsChart.retry}
+              hasMore={appointmentsChart.hasMore}
+              onLoadMore={appointmentsChart.loadMore}
+              shown={appointmentsChart.items.length}
+              total={appointmentsChart.total}
+              synced={appointmentsChart.synced}
+            >
+              {appointmentsChart.items.map((a: any) => (
+                <div key={a.id} className="flex flex-wrap justify-between gap-2 py-2 border-b border-[var(--line)] text-sm">
+                  <span>
+                    {new Date(a.startsAt).toLocaleString()} · {locale === "ar" ? a.doctor?.fullNameAr : a.doctor?.fullNameEn} ·{" "}
+                    {locale === "ar" ? a.department?.nameAr : a.department?.nameEn}
+                  </span>
+                  <Badge tone={statusTone(a.status)}>{t(`status.${a.status}`)}</Badge>
+                </div>
+              ))}
+            </ChartStatus>
           </Card>
           {clinical ? (
             <Card>
               <h3 className="font-medium mb-2">{t("encounter.title")}</h3>
-              {(patient.encounters ?? []).map((e: any) => (
-                <div key={e.id} className="py-2 border-b border-[var(--line)] flex justify-between">
-                  <Link href={`/encounters/${e.id}`} className="text-brand-700 text-sm">
-                    {new Date(e.startedAt).toLocaleString()}
-                  </Link>
-                  <Badge tone={statusTone(e.status)}>{t(`status.${e.status}`)}</Badge>
-                </div>
-              ))}
-              {!patient.encounters?.length ? <Empty text={t("common.empty")} /> : null}
+              <ChartStatus
+                loading={encountersChart.loading}
+                error={encountersChart.error}
+                empty={!encountersChart.items.length}
+                emptyText={t("common.empty")}
+                onRetry={encountersChart.retry}
+                hasMore={encountersChart.hasMore}
+                onLoadMore={encountersChart.loadMore}
+                shown={encountersChart.items.length}
+                total={encountersChart.total}
+                synced={encountersChart.synced}
+              >
+                {encountersChart.items.map((e: any) => (
+                  <div key={e.id} className="py-2 border-b border-[var(--line)] flex justify-between">
+                    <Link href={`/encounters/${e.id}`} className="text-brand-700 text-sm">
+                      {new Date(e.startedAt).toLocaleString()}
+                    </Link>
+                    <Badge tone={statusTone(e.status)}>{t(`status.${e.status}`)}</Badge>
+                  </div>
+                ))}
+              </ChartStatus>
+            </Card>
+          ) : null}
+          {clinical ? (
+            <Card>
+              <h3 className="font-medium mb-2">{t("patient.vitals")}</h3>
+              <ChartStatus
+                loading={vitalsChart.loading}
+                error={vitalsChart.error}
+                empty={!vitalsChart.items.length}
+                emptyText={t("common.empty")}
+                onRetry={vitalsChart.retry}
+                hasMore={vitalsChart.hasMore}
+                onLoadMore={vitalsChart.loadMore}
+                shown={vitalsChart.items.length}
+                total={vitalsChart.total}
+                synced={vitalsChart.synced}
+              >
+                {vitalsChart.items.map((v: any) => (
+                  <div key={v.id} className="py-2 border-b border-[var(--line)] text-sm">
+                    {new Date(v.recordedAt).toLocaleString()}
+                    {v.systolic != null ? ` · BP ${v.systolic}/${v.diastolic}` : ""}
+                    {v.heartRate != null ? ` · HR ${v.heartRate}` : ""}
+                    {v.temperature != null ? ` · Temp ${v.temperature}` : ""}
+                    {v.spo2 != null ? ` · SpO2 ${v.spo2}` : ""}
+                  </div>
+                ))}
+              </ChartStatus>
             </Card>
           ) : null}
         </div>
@@ -588,10 +745,24 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
 
       {tab === "diagnoses" && clinical && (
         <Card>
-          {(patient.encounters ?? []).flatMap((e: any) => e.diagnoses ?? []).map((d: any) => (
-            <div key={d.id} className="text-sm py-1">{d.icd10} · {locale === "ar" ? d.nameAr : d.nameEn}</div>
-          ))}
-          {!(patient.encounters ?? []).some((e: any) => e.diagnoses?.length) ? <Empty text={t("common.empty")} /> : null}
+          <ChartStatus
+            loading={encountersChart.loading}
+            error={encountersChart.error}
+            empty={!encountersChart.items.some((e: any) => e.diagnoses?.length)}
+            emptyText={t("common.empty")}
+            onRetry={encountersChart.retry}
+            hasMore={encountersChart.hasMore}
+            onLoadMore={encountersChart.loadMore}
+            shown={encountersChart.items.length}
+            total={encountersChart.total}
+            synced={encountersChart.synced}
+          >
+            {encountersChart.items.flatMap((e: any) => e.diagnoses ?? []).map((d: any) => (
+              <div key={d.id} className="text-sm py-1">
+                {d.icd10} · {locale === "ar" ? d.nameAr : d.nameEn}
+              </div>
+            ))}
+          </ChartStatus>
         </Card>
       )}
 
@@ -619,46 +790,118 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
 
       {tab === "laboratory" && clinical && (
         <Card>
-          {(patient.labResults ?? []).map((r: any) => (
-            <div key={r.id} className="py-2 border-b border-[var(--line)]">
-              <div className="text-sm font-medium">v{r.version} {r.verifiedAt ? t("common.verified") : ""}</div>
-              {(r.items ?? []).map((i: any) => (
-                <div key={i.id} className="text-sm">{i.name}: {i.value} {i.unit} ({i.flag})</div>
-              ))}
-            </div>
-          ))}
+          <ChartStatus
+            loading={labsChart.loading}
+            error={labsChart.error}
+            empty={!labsChart.items.length}
+            emptyText={t("common.empty")}
+            onRetry={labsChart.retry}
+            hasMore={labsChart.hasMore}
+            onLoadMore={labsChart.loadMore}
+            shown={labsChart.items.length}
+            total={labsChart.total}
+            synced={labsChart.synced}
+          >
+            {labsChart.items.map((r: any) => (
+              <div key={r.id} className="py-2 border-b border-[var(--line)]">
+                <div className="text-sm font-medium">
+                  v{r.version} {r.verifiedAt ? t("common.verified") : ""}
+                </div>
+                {(r.items ?? []).map((i: any) => (
+                  <div key={i.id} className="text-sm">
+                    {i.name}: {i.value} {i.unit} ({i.flag})
+                  </div>
+                ))}
+              </div>
+            ))}
+          </ChartStatus>
         </Card>
       )}
 
       {tab === "prescriptions" && clinical && (
         <Card>
-          {(patient.clinicalOrders ?? []).filter((o: any) => o.orderType === "PHARMACY").map((o: any) => (
-            <div key={o.id} className="py-2 text-sm">{o.orderNumber} · {o.items.map((i: any) => i.nameEn).join(", ")}</div>
-          ))}
+          <ChartStatus
+            loading={ordersChart.loading}
+            error={ordersChart.error}
+            empty={!pharmacyOrders.length}
+            emptyText={t("common.empty")}
+            onRetry={ordersChart.retry}
+            hasMore={ordersChart.hasMore}
+            onLoadMore={ordersChart.loadMore}
+            shown={ordersChart.items.length}
+            total={ordersChart.total}
+            synced={ordersChart.synced}
+          >
+            {pharmacyOrders.map((o: any) => (
+              <div key={o.id} className="py-2 text-sm">
+                {o.orderNumber} · {(o.items ?? []).map((i: any) => i.nameEn).join(", ")}
+              </div>
+            ))}
+          </ChartStatus>
         </Card>
       )}
 
       {tab === "nursing" && clinical && (
         <Card>
-          {(patient.clinicalOrders ?? []).filter((o: any) => o.orderType === "NURSING").map((o: any) => (
-            <div key={o.id} className="py-2 text-sm">{o.orderNumber} · {o.items.map((i: any) => i.nameEn).join(", ")}</div>
-          ))}
+          <ChartStatus
+            loading={ordersChart.loading}
+            error={ordersChart.error}
+            empty={!nursingOrders.length}
+            emptyText={t("common.empty")}
+            onRetry={ordersChart.retry}
+            hasMore={ordersChart.hasMore}
+            onLoadMore={ordersChart.loadMore}
+            shown={ordersChart.items.length}
+            total={ordersChart.total}
+            synced={ordersChart.synced}
+          >
+            {nursingOrders.map((o: any) => (
+              <div key={o.id} className="py-2 text-sm">
+                {o.orderNumber} · {(o.items ?? []).map((i: any) => i.nameEn).join(", ")}
+              </div>
+            ))}
+          </ChartStatus>
         </Card>
       )}
 
       {tab === "radiology" && clinical && (
         <Card>
-          {(patient.clinicalOrders ?? []).filter((o: any) => o.orderType === "RADIOLOGY").map((o: any) => (
-            <div key={o.id} className="py-2 text-sm">{o.orderNumber} · {o.items.map((i: any) => i.nameEn).join(", ")}</div>
-          ))}
+          <ChartStatus
+            loading={ordersChart.loading}
+            error={ordersChart.error}
+            empty={!radiologyOrders.length}
+            emptyText={t("common.empty")}
+            onRetry={ordersChart.retry}
+            hasMore={ordersChart.hasMore}
+            onLoadMore={ordersChart.loadMore}
+            shown={ordersChart.items.length}
+            total={ordersChart.total}
+            synced={ordersChart.synced}
+          >
+            {radiologyOrders.map((o: any) => (
+              <div key={o.id} className="py-2 text-sm">
+                {o.orderNumber} · {(o.items ?? []).map((i: any) => i.nameEn).join(", ")}
+              </div>
+            ))}
+          </ChartStatus>
         </Card>
       )}
 
       {tab === "referrals" && clinical && (
         <Card>
-          {(patient.clinicalOrders ?? [])
-            .filter((o: any) => o.orderType === "REFERRAL")
-            .map((o: any) => {
+          <ChartStatus
+            loading={ordersChart.loading}
+            error={ordersChart.error}
+            empty={!referralOrders.length}
+            emptyText={t("common.empty")}
+            onRetry={ordersChart.retry}
+            hasMore={ordersChart.hasMore}
+            onLoadMore={ordersChart.loadMore}
+            shown={ordersChart.items.length}
+            total={ordersChart.total}
+            synced={ordersChart.synced}
+          >
+            {referralOrders.map((o: any) => {
               const ref = o.referralOrder;
               const destination =
                 ref?.destinationKind === "INTERNAL_DOCTOR"
@@ -671,8 +914,7 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
                       : ref?.targetDepartment?.nameEn
                     : [ref?.externalName, ref?.externalFacility].filter(Boolean).join(" · ") ||
                       t("encounter.referralExternal");
-              const doctor =
-                locale === "ar" ? o.orderingDoctor?.fullNameAr : o.orderingDoctor?.fullNameEn;
+              const doctor = locale === "ar" ? o.orderingDoctor?.fullNameAr : o.orderingDoctor?.fullNameEn;
               const service =
                 ref?.requestedService ||
                 (o.items ?? []).map((i: any) => (locale === "ar" ? i.nameAr : i.nameEn)).join(", ");
@@ -697,9 +939,7 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               );
             })}
-          {!(patient.clinicalOrders ?? []).some((o: any) => o.orderType === "REFERRAL") ? (
-            <Empty text={t("common.empty")} />
-          ) : null}
+          </ChartStatus>
         </Card>
       )}
 
@@ -735,8 +975,19 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
 
       {tab === "timeline" && (
         <Card>
-          {timeline.length ? (
-            <>
+          <ChartStatus
+            loading={timelineLoading}
+            error={timelineError}
+            empty={!timeline.length}
+            emptyText={t("patient.noTimeline")}
+            onRetry={() => loadTimeline(1, false)}
+            hasMore={timeline.length < timelineTotal}
+            onLoadMore={() => loadTimeline(timelinePage + 1, true)}
+            shown={timeline.length}
+            total={timelineTotal}
+            synced={timelineTotal > 0 || (!timelineLoading && !timelineError)}
+          >
+            {timeline.length ? (
               <ol className="relative border-s border-[var(--line)] ms-3 space-y-4">
                 {timeline.map((ev) => (
                   <li key={ev.id} className="ms-4">
@@ -746,21 +997,8 @@ function PatientChart({ params }: { params: Promise<{ id: string }> }) {
                   </li>
                 ))}
               </ol>
-              {timeline.length < timelineTotal ? (
-                <div className="mt-4 flex justify-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => loadTimeline(timelinePage + 1, true)}
-                  >
-                    {t("common.loadMore")} ({timeline.length}/{timelineTotal})
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <Empty text={t("patient.noTimeline")} />
-          )}
+            ) : null}
+          </ChartStatus>
         </Card>
       )}
     </div>

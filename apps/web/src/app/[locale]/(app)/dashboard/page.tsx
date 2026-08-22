@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useAuth } from "@/features/auth/auth-provider";
 import { api } from "@/lib/api";
-import { Avatar, Badge, Card, statusTone } from "@/components/ui/ui";
+import { Avatar, Badge, Button, Card, statusTone } from "@/components/ui/ui";
 
 export default function DashboardPage() {
   const { hasRole } = useAuth();
@@ -14,6 +14,8 @@ export default function DashboardPage() {
   if (hasRole("LAB_TECH")) return <LabDash />;
   if (hasRole("PHARMACIST")) return <PharmacyDash />;
   if (hasRole("NURSE")) return <NursingDash />;
+  if (hasRole("RADIOLOGY_TECH")) return <RadiologyDash />;
+  if (hasRole("REFERRAL_COORDINATOR")) return <ReferralDash />;
   if (hasRole("DOCTOR")) return <DoctorDash />;
   return <ReceptionDash />;
 }
@@ -30,10 +32,10 @@ function DoctorDash() {
     <div className="space-y-5">
       <h1 className="text-xl font-semibold">{t("nav.dashboard")}</h1>
       <div className="grid md:grid-cols-4 gap-3">
-        <Stat label={t("common.today")} value={data.appointments?.length ?? 0} />
-        <Stat label={t("common.waiting")} value={data.queue?.length ?? 0} />
-        <Stat label={t("common.pendingResults")} value={data.pendingResults?.length ?? 0} />
-        <Stat label={t("common.openOrders")} value={data.pendingOrders?.length ?? 0} />
+        <Stat label={t("common.today")} value={data.appointmentCount ?? data.appointments?.length ?? 0} />
+        <Stat label={t("common.waiting")} value={data.queueCount ?? data.queue?.length ?? 0} />
+        <Stat label={t("common.pendingResults")} value={data.pendingResultsCount ?? data.pendingResults?.length ?? 0} />
+        <Stat label={t("common.openOrders")} value={data.pendingOrdersCount ?? data.pendingOrders?.length ?? 0} />
       </div>
       <ApptTable rows={data.appointments ?? []} locale={locale} />
     </div>
@@ -52,9 +54,9 @@ function ReceptionDash() {
     <div className="space-y-5">
       <h1 className="text-xl font-semibold">{t("nav.dashboard")}</h1>
       <div className="grid md:grid-cols-3 gap-3">
-        <Stat label={t("common.today")} value={data.appointments?.length ?? 0} />
-        <Stat label={t("common.waiting")} value={data.queue?.length ?? 0} />
-        <Stat label={t("status.BOOKED")} value={data.booked?.length ?? 0} />
+        <Stat label={t("common.today")} value={data.appointmentCount ?? data.appointments?.length ?? 0} />
+        <Stat label={t("common.waiting")} value={data.queueCount ?? data.queue?.length ?? 0} />
+        <Stat label={t("status.BOOKED")} value={data.bookedCount ?? data.booked?.length ?? 0} />
       </div>
       <ApptTable rows={data.appointments ?? []} locale={locale} />
     </div>
@@ -91,11 +93,12 @@ function LabDash() {
     <QueueDash
       title={t("nav.laboratory")}
       cards={[
-        [t("dash.newOrders"), data.newOrders],
-        [t("dash.samplesWaiting"), data.samplesWaiting],
-        [t("dash.inProgress"), data.inProgress],
-        [t("dash.awaitingVerification"), data.awaitingVerification],
+        [t("dash.newOrders"), data.newOrdersCount ?? data.newOrders?.length ?? 0],
+        [t("dash.samplesWaiting"), data.samplesWaitingCount ?? data.samplesWaiting?.length ?? 0],
+        [t("dash.inProgress"), data.inProgressCount ?? data.inProgress?.length ?? 0],
+        [t("dash.awaitingVerification"), data.awaitingVerificationCount ?? data.awaitingVerification?.length ?? 0],
       ]}
+      href="/laboratory"
     />
   );
 }
@@ -113,10 +116,11 @@ function PharmacyDash() {
       <QueueDash
         title={t("nav.pharmacy")}
         cards={[
-          [t("dash.pending"), data.pending],
-          [t("dash.processing"), data.processing],
-          [t("dash.dispensed"), data.dispensed],
+          [t("dash.pending"), data.pendingCount ?? data.pending?.length ?? 0],
+          [t("dash.processing"), data.processingCount ?? data.processing?.length ?? 0],
+          [t("dash.dispensed"), data.dispensedCount ?? data.dispensed?.length ?? 0],
         ]}
+        href="/pharmacy"
       />
       <div className="grid md:grid-cols-2 gap-3">
         <Card>
@@ -151,10 +155,53 @@ function NursingDash() {
     <QueueDash
       title={t("nav.nursing")}
       cards={[
-        [t("common.waiting"), data.waiting],
-        [t("dash.inProgress"), data.inProgress],
-        [t("dash.completed"), data.completed],
+        [t("common.waiting"), data.waitingCount ?? data.waiting?.length ?? 0],
+        [t("dash.inProgress"), data.inProgressCount ?? data.inProgress?.length ?? 0],
+        [t("dash.completed"), data.completedCount ?? data.completed?.length ?? 0],
       ]}
+      href="/nursing"
+    />
+  );
+}
+
+function RadiologyDash() {
+  const t = useTranslations();
+  const [data, setData] = useState<any>(null);
+  useEffect(() => {
+    api<any>("/reports/ops/radiology").then(setData).catch(() => setData({}));
+  }, []);
+  if (!data) return <p>{t("common.loading")}</p>;
+  return (
+    <QueueDash
+      title={t("nav.radiology")}
+      cards={[
+        [t("dash.pending"), data.pendingCount ?? data.pending?.length ?? 0],
+        [t("status.ACCEPTED"), data.acceptedCount ?? data.accepted?.length ?? 0],
+        [t("dash.inProgress"), data.inProgressCount ?? data.inProgress?.length ?? 0],
+        [t("dash.completed"), data.completedCount ?? data.completed?.length ?? 0],
+      ]}
+      href="/radiology"
+    />
+  );
+}
+
+function ReferralDash() {
+  const t = useTranslations();
+  const [data, setData] = useState<any>(null);
+  useEffect(() => {
+    api<any>("/reports/ops/referrals").then(setData).catch(() => setData({}));
+  }, []);
+  if (!data) return <p>{t("common.loading")}</p>;
+  return (
+    <QueueDash
+      title={t("nav.referrals")}
+      cards={[
+        [t("dash.pending"), data.pendingCount ?? data.pending?.length ?? 0],
+        [t("status.ACCEPTED"), data.acceptedCount ?? data.accepted?.length ?? 0],
+        [t("dash.inProgress"), data.inProgressCount ?? data.inProgress?.length ?? 0],
+        [t("dash.completed"), data.completedCount ?? data.completed?.length ?? 0],
+      ]}
+      href="/referrals"
     />
   );
 }
@@ -226,13 +273,31 @@ function Stat({ label, value }: { label: string; value: unknown }) {
   );
 }
 
-function QueueDash({ title, cards }: { title: string; cards: [string, any[] | undefined][] }) {
+function QueueDash({
+  title,
+  cards,
+  href,
+}: {
+  title: string;
+  cards: [string, number][];
+  href?: string;
+}) {
+  const t = useTranslations();
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">{title}</h1>
+        {href ? (
+          <Link href={href}>
+            <Button variant="outline" type="button">
+              {t("dash.openQueue")}
+            </Button>
+          </Link>
+        ) : null}
+      </div>
       <div className="grid md:grid-cols-4 gap-3">
-        {cards.map(([label, rows]) => (
-          <Stat key={label} label={label} value={rows?.length ?? 0} />
+        {cards.map(([label, value]) => (
+          <Stat key={label} label={label} value={value} />
         ))}
       </div>
     </div>
