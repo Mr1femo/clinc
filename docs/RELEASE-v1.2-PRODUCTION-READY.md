@@ -25,7 +25,7 @@ Production checkpoint consolidating approved Phases A–F and S4 Option B:
 |-------|--------|
 | Version | **v1.2** |
 | Tag | **`v1.2-production-ready`** |
-| Commit | `e5653a7c4f58c99bb7234726eb992b20a33431ff` |
+| Commit | **`5323852cf7a11a3ac49ec43f16a024f6e0ab0a2b`** — resolve via `git rev-parse v1.2-production-ready^{commit}` |
 | API tests | **194/194 PASS** (natural Jest exit; no `--forceExit`) |
 | API production build | **PASS** |
 | Web production build | **PASS** |
